@@ -190,7 +190,7 @@ dsh-lark-channel: ignored message chat=oc_xxx chat_type=p2p sender=ou_xxx (not a
 ### 控制面板
 
 - 入口：dsh web 面板**左侧栏的「飞书」图标**，整页六个标签——概览、会话、定时任务、记忆、工具挂载、设置。
-- 概览可看进程/WS/白名单/整理器状态，并可「立即整理」「向 owner 私聊发测试消息」。
+- 概览可看进程/WS/白名单/整理器状态，并可「立即整理」「向 owner 私聊发测试消息」「立即备份」（把数据目录打包到安装根目录的 `backups/*.tar.gz`，不含 env 密钥）。
 - 设置里可热改：`agentPreset`、`ownerPreset`、各类超时、`cardStreaming`、`syncWebToFeishu`、`requireMentionInGroup`、两个白名单；密钥与结构性字段只能改配置文件后重启。
 - 工具挂载：按 preset 树形列出插件行，逐行启停，写入后热重载 preset；进行中的会话沿用旧工具集，新建/恢复的会话用新挂载。
 - 顶栏红色「重启」按钮：两步确认，服务退出后由 systemd 拉起（约 5 秒）；重启会中断进行中的回合，但今天的已有会话恢复后按当前工具挂载重新组装。

@@ -12,12 +12,17 @@
  *   GET  /dsh-lark-panel/tools   agent preset 的工具行树
  *   POST /dsh-lark-panel/tools   切换某个工具行的 disabled
  *   POST /dsh-lark-panel/action  手动整理 / 发测试消息 / 取消定时任务
+ *   POST /dsh-lark-panel/backup  把数据目录打包成 backups/*.tar.gz
  *
  * 参数读写全部委托给 Host 的 settings 服务（profile 的 cordis.patch.yml），
  * 因此和「设置」页面改的是同一份配置，刷新后以文件为准。
  * 工具挂载走 configEditor：校验后写回 profile patch，并热重载 preset 条目。
  */
 import Schema from '@deepseek-ai/schemastery'
+import { spawn } from 'node:child_process'
+import { mkdir, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { getPanelRuntime } from '../src/panel-runtime.js'
 import { checkParamValue, describeParams, normalizeBase } from './params.js'
 import { describePlugins, setPluginDisabled, validPath } from './presets.js'
@@ -28,6 +33,7 @@ export const inject = ['webServer', 'connection']
 export const Config = Schema.object({
   ns: Schema.string().default('dsh-lark-channel').description('被管理条目的 profile id（也是 settings 命名空间）'),
   routeBase: Schema.string().default('/dsh-lark-panel').description('面板 JSON 路由前缀'),
+  dataDir: Schema.string().default('').description('备份的数据目录；空 = DSH_HOME 的上一级（安装脚本的 data/）'),
 })
 
 const MAX_BODY_BYTES = 64 * 1024
@@ -43,6 +49,7 @@ export function apply(ctx, config) {
     ['/params', { GET: handleParamsRead, POST: handleParamsWrite }],
     ['/tools', { GET: handleToolsRead, POST: handleToolsWrite }],
     ['/action', { POST: handleAction }],
+    ['/backup', { POST: handleBackup }],
   ]
   for (const [suffix, methods] of routes) {
     ctx.effect(
@@ -289,6 +296,77 @@ export function apply(ctx, config) {
     } catch (error) {
       sendJson(res, 400, { error: String(error?.message ?? error) })
     }
+  }
+
+  // 数据目录：默认取 DSH_HOME 的上一级（安装脚本布局是 $ROOT/data/{dsh,memory,history}）。
+  // 备份写成 $ROOT/backups/*.tar.gz；不含 env（密钥单独管理）。
+  let backupRunning = false
+
+  function resolveDataDir() {
+    const configured = config.dataDir?.trim()
+    if (configured !== undefined && configured !== '') return configured
+    const home = process.env.DSH_HOME?.trim()
+    if (home === undefined || home === '') return ''
+    return dirname(home)
+  }
+
+  async function handleBackup(req, res) {
+    const dataDir = resolveDataDir()
+    if (dataDir === '') {
+      sendJson(res, 503, { error: '无法确定数据目录：DSH_HOME 未设置' })
+      return
+    }
+    if (dataDir === '/' || dataDir === homedir()) {
+      sendJson(res, 400, { error: `数据目录是 ${dataDir}，拒绝整体打包；请在插件配置里指定 dataDir` })
+      return
+    }
+    try {
+      await stat(dataDir)
+    } catch {
+      sendJson(res, 400, { error: `数据目录不存在：${dataDir}` })
+      return
+    }
+    if (backupRunning) {
+      sendJson(res, 409, { error: '已有备份正在进行' })
+      return
+    }
+    backupRunning = true
+    try {
+      const backupDir = join(dirname(dataDir), 'backups')
+      await mkdir(backupDir, { recursive: true })
+      const now = new Date()
+      const stamp =
+        `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}` +
+        `-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`
+      const file = join(backupDir, `dsh-lark-backup-${stamp}.tar.gz`)
+      const stderr = await tarTo(file, dataDir)
+      if (stderr !== '') {
+        sendJson(res, 500, { error: `tar 失败：${stderr.trim().split('\n').pop()}` })
+        return
+      }
+      const info = await stat(file)
+      log.info(`dsh-lark-panel: backup written to ${file} (${info.size} bytes)`)
+      sendJson(res, 200, { ok: true, file, bytes: info.size })
+    } finally {
+      backupRunning = false
+    }
+  }
+
+  function tarTo(file, dataDir) {
+    return new Promise((resolve, reject) => {
+      const child = spawn('tar', ['-czf', file, '-C', dirname(dataDir), basename(dataDir)], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+      })
+      let stderr = ''
+      child.stderr.on('data', (chunk) => {
+        stderr += String(chunk)
+      })
+      child.on('error', reject)
+      child.on('close', (code) => {
+        if (code === 0) resolve('')
+        else resolve(stderr === '' ? `tar 退出码 ${code}` : stderr)
+      })
+    })
   }
 
   function panelRuntime(res) {

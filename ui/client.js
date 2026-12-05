@@ -877,6 +877,62 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function BackupCard() {
+      const [busy, setBusy] = React.useState(false)
+      const [result, setResult] = React.useState(undefined)
+      const [failure, setFailure] = React.useState('')
+
+      const backup = async () => {
+        setBusy(true)
+        setResult(undefined)
+        setFailure('')
+        try {
+          const data = await api('/backup', { method: 'POST' })
+          setResult(data)
+        } catch (err) {
+          setFailure(errorText(err))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      return h(
+        Card,
+        { title: '数据备份', icon: IconInbox, wide: true },
+        h(
+          'p',
+          { className: 'fsp-card-desc' },
+          '把数据目录（DSH_HOME、长期记忆、聊天历史、定时任务）打包成本地 tar.gz，保存在安装根目录的 backups/ 下。env 里的密钥不在备份范围内。',
+        ),
+        h(
+          'div',
+          { className: 'fsp-action-row' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'fsp-btn primary',
+              disabled: busy,
+              onClick: () => void backup(),
+            },
+            busy ? h('span', { className: 'fsp-spinner fsp-spinner-sm' }) : h(IconInbox, { size: 14 }),
+            busy ? '打包中…' : '立即备份',
+          ),
+        ),
+        result !== undefined
+          ? h(
+              'div',
+              { className: 'fsp-inline-msg fsp-tone-success' },
+              h(IconCheck, { size: 13 }),
+              `已保存 ${result.file}（${formatBytes(result.bytes)}）`,
+            )
+          : null,
+        failure !== ''
+          ? h('div', { className: 'fsp-inline-msg fsp-tone-error' }, h(IconAlert, { size: 13 }), failure)
+          : null,
+      )
+    }
+
     function OverviewTab({ snap, refresh }) {
       const ws = snap.ws ?? {}
       const config = snap.config ?? {}
@@ -968,6 +1024,7 @@ window.__ModuleLoader__.load({
           h(RuntimeCard, { snap }),
         ),
         h(ActionsCard),
+        h(BackupCard),
       )
     }
 
