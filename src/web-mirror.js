@@ -79,7 +79,7 @@ export function createWebMirror({ config, log, sendChatText, assistantText, isOw
     const next = previous
       .then(() => sendChatText(config.ownerChatId, text))
       .catch((error) => {
-        const line = `feishu-channel: failed to mirror web turn to Feishu: ${String(error)}`
+        const line = `dsh-lark-channel: failed to mirror web turn to Feishu: ${String(error)}`
         log.warn(line)
         console.warn(line)
       })

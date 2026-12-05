@@ -57,8 +57,8 @@ export function createTurnDriver({
     } catch (error) {
       state.pending.delete(message.id)
       const label = messageId ?? 'a scheduled task'
-      log.error(`feishu-channel: failed to hand ${label} to the agent: ${String(error)}`)
-      console.error(`feishu-channel: failed to hand ${label} to the agent: ${String(error)}`)
+      log.error(`dsh-lark-channel: failed to hand ${label} to the agent: ${String(error)}`)
+      console.error(`dsh-lark-channel: failed to hand ${label} to the agent: ${String(error)}`)
       if (messageId !== undefined) {
         void sendText(messageId, '抱歉，把这条消息交给模型时出错了，请重新发送。', state.chatId).catch(() => undefined)
       }
@@ -84,8 +84,8 @@ export function createTurnDriver({
             state.agent = await ensureAgent(state)
           } catch (error) {
             const reason = errorText(error)
-            log.error(`feishu-channel: failed to prepare session ${state.sessionId}: ${reason}`)
-            console.error(`feishu-channel: failed to prepare session ${state.sessionId}: ${reason}`)
+            log.error(`dsh-lark-channel: failed to prepare session ${state.sessionId}: ${reason}`)
+            console.error(`dsh-lark-channel: failed to prepare session ${state.sessionId}: ${reason}`)
             const unsent = state.queue.splice(0)
             for (const item of unsent) {
               if (item.messageId === undefined) continue
@@ -138,8 +138,8 @@ export function createTurnDriver({
         await state.outbound
       }
     } catch (error) {
-      log.error(`feishu-channel: driver failed for ${state.sessionId}: ${String(error)}`)
-      console.error(`feishu-channel: driver failed for ${state.sessionId}: ${String(error)}`)
+      log.error(`dsh-lark-channel: driver failed for ${state.sessionId}: ${String(error)}`)
+      console.error(`dsh-lark-channel: driver failed for ${state.sessionId}: ${String(error)}`)
       if (outboundTarget(state) !== undefined) {
         await sendTurnNotice(state, '抱歉，这一轮处理出错了，请稍后再试。').catch(() => undefined)
       }
@@ -192,8 +192,8 @@ export function createTurnDriver({
         else await sendChatText(chatId, text)
       } catch (error) {
         // 单条过程消息失败不阻断后续消息和最终答案。
-        log.warn(`feishu-channel: failed to send seq ${seq} of ${state.sessionId}: ${String(error)}`)
-        console.warn(`feishu-channel: failed to send seq ${seq} of ${state.sessionId}: ${String(error)}`)
+        log.warn(`dsh-lark-channel: failed to send seq ${seq} of ${state.sessionId}: ${String(error)}`)
+        console.warn(`dsh-lark-channel: failed to send seq ${seq} of ${state.sessionId}: ${String(error)}`)
       }
     })
   }
@@ -232,15 +232,15 @@ export function createTurnDriver({
   /** 轮次超时：取消当前轮；没被模型领取的消息由 discarded 事件放回队列，自动重开一轮。 */
   async function abortTurn(state) {
     const agent = state.agent
-    log.warn(`feishu-channel: ${state.sessionId} timed out; cancelling the running turn`)
-    console.warn(`feishu-channel: ${state.sessionId} timed out; cancelling the running turn`)
+    log.warn(`dsh-lark-channel: ${state.sessionId} timed out; cancelling the running turn`)
+    console.warn(`dsh-lark-channel: ${state.sessionId} timed out; cancelling the running turn`)
     state.cancelling = true
     try {
       try {
         // 默认会清空 inbox；未领取的用户消息由 agent/inbox/discarded 收回并重排。
         agent.cancel({ kind: 'user' })
       } catch (error) {
-        log.warn(`feishu-channel: cancel after timeout failed: ${String(error)}`)
+        log.warn(`dsh-lark-channel: cancel after timeout failed: ${String(error)}`)
       }
       // 取消时可能还落盘一段被中断的部分文本；短暂等待后再收尾发送。
       await waitIdle(agent, CANCEL_SETTLE_MS).catch(() => undefined)
@@ -249,7 +249,7 @@ export function createTurnDriver({
       await state.outbound
       if (outboundTarget(state) !== undefined) {
         await sendTurnNotice(state, '这一轮处理超时了，已中止；还没处理的消息会自动重新开始，也可以直接重发。').catch((sendError) => {
-          log.warn(`feishu-channel: failed to send timeout notice: ${String(sendError)}`)
+          log.warn(`dsh-lark-channel: failed to send timeout notice: ${String(sendError)}`)
         })
       }
     } finally {
@@ -271,7 +271,7 @@ export function createTurnDriver({
       await ctx.sessions.flush(agent.session)
     } catch (error) {
       // 持久化失败不应该阻断回复；下一次检查点还会再写。
-      log.warn(`feishu-channel: flush failed for ${agent.session.id}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: flush failed for ${agent.session.id}: ${String(error)}`)
     }
   }
 

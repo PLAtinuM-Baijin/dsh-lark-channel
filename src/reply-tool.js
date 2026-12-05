@@ -78,7 +78,7 @@ async function execute(args, exec) {
     throw new Error('feishu_reply_mode: 当前会话不是飞书聊天会话，不能选择发送方式')
   }
   const runtime = getChannelRuntime()
-  if (runtime === undefined) throw new Error('feishu_reply_mode: feishu-channel 插件未加载，发送方式不可用')
+  if (runtime === undefined) throw new Error('feishu_reply_mode: dsh-lark-channel 插件未加载，发送方式不可用')
 
   const result = await runtime.setDelivery({ sessionId, mode, messageId })
   if (result.replyTo !== undefined) {

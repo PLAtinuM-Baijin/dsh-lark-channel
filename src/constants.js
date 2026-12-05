@@ -26,7 +26,7 @@ export const CARD_TEXT_LIMIT = 8000
 /** 定时任务的扫描间隔；个人提醒精度 ±5 秒足够，单次扫描开销很小。 */
 export const SCHEDULE_TICK_MS = 5000
 /** waitIdle 超时的内部标记。 */
-export const TURN_TIMEOUT = Symbol('feishu-channel/turn-timeout')
+export const TURN_TIMEOUT = Symbol('dsh-lark-channel/turn-timeout')
 /** 超时取消后，等取消动作落盘（可能带一小段部分文本）的上限。 */
 export const CANCEL_SETTLE_MS = 5000
 /** 下载到的所有附件统一归档到这里；不自动清理，磁盘由使用者负责。 */

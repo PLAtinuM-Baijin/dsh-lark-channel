@@ -5,11 +5,11 @@
  *   sidebar.panellist  id=feishu    左栏图标（点击切到整页）
  *   main               key=feishu   占满中栏的控制台页面
  *
- * 数据来自同源 /feishu-panel/* 路由，登录态沿用 dsh 的 HttpOnly cookie。
+ * 数据来自同源 /dsh-lark-panel/* 路由，登录态沿用 dsh 的 HttpOnly cookie。
  * 这是无构建步骤的 bundle：只用 React.createElement，不依赖其他客户端包。
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-feishu-panel',
+  id: '@local/dsh-lark-panel',
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -18,11 +18,11 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
 
-    const BASE = '/feishu-panel'
+    const BASE = '/dsh-lark-panel'
     const PANEL_ID = 'feishu'
     const PANEL_LABEL = '飞书'
     const POLL_MS = 15000
-    const STYLE_ID = 'dsh-feishu-panel-styles'
+    const STYLE_ID = 'dsh-lark-panel-styles'
 
     const WS_META = {
       starting: { label: '连接中', tone: 'warn', pulse: true },
@@ -103,13 +103,13 @@ window.__ModuleLoader__.load({
       '@deepseek-ai/dsh-tool-subagent': { label: '子代理', desc: '分派任务给子代理。' },
       '@deepseek-ai/dsh-workflow-ptc': { label: '工作流引擎', desc: '运行 workflow 脚本。' },
       '@deepseek-ai/dsh-tool-workflow': { label: '工作流工具', desc: '创建与推进工作流。' },
-      '@local/dsh-feishu-channel/memory-context': { label: '记忆注入', desc: '每轮注入全局与本 chat 的记忆。' },
-      '@local/dsh-feishu-channel/memory-tool': { label: '记忆读写', desc: 'feishu_memory 工具。' },
-      '@local/dsh-feishu-channel/history-context': { label: '聊天历史注入', desc: '注入最近聊天记录与 message_id。' },
-      '@local/dsh-feishu-channel/reply-tool': { label: '引用回复', desc: '选择引用某条消息回复。' },
-      '@local/dsh-feishu-channel/send-file': { label: '发送文件', desc: '把服务器文件发回飞书。' },
-      '@local/dsh-feishu-channel/send-text': { label: '发送文本', desc: '主动发一条新消息。' },
-      '@local/dsh-feishu-channel/schedule-tool': { label: '定时任务工具', desc: '创建与管理定时提醒。' },
+      '@local/dsh-lark-channel/memory-context': { label: '记忆注入', desc: '每轮注入全局与本 chat 的记忆。' },
+      '@local/dsh-lark-channel/memory-tool': { label: '记忆读写', desc: 'feishu_memory 工具。' },
+      '@local/dsh-lark-channel/history-context': { label: '聊天历史注入', desc: '注入最近聊天记录与 message_id。' },
+      '@local/dsh-lark-channel/reply-tool': { label: '引用回复', desc: '选择引用某条消息回复。' },
+      '@local/dsh-lark-channel/send-file': { label: '发送文件', desc: '把服务器文件发回飞书。' },
+      '@local/dsh-lark-channel/send-text': { label: '发送文本', desc: '主动发一条新消息。' },
+      '@local/dsh-lark-channel/schedule-tool': { label: '定时任务工具', desc: '创建与管理定时提醒。' },
     }
 
     const GROUP_META = {
@@ -1159,7 +1159,7 @@ window.__ModuleLoader__.load({
               'Worker',
               h('span', { className: 'fsp-inline-chips' },
                 h('span', { className: 'fsp-mono' }, plugin.version ?? '—'),
-                h('span', { className: 'fsp-hint' }, plugin.name ?? 'feishu-channel'),
+                h('span', { className: 'fsp-hint' }, plugin.name ?? 'dsh-lark-channel'),
               ),
             ],
             ['运行时长', formatDuration(plugin.uptimeMs)],

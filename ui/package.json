@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-feishu-panel",
+  "name": "@local/dsh-lark-panel",
   "version": "0.1.0",
   "private": true,
   "description": "飞书通道控制面板：Host JSON 路由 + 挂在 Plugin Manager 行上的浏览器 bundle。",

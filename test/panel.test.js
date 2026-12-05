@@ -5,7 +5,7 @@ import { checkParamValue, describeParams, normalizeBase } from '../ui/params.js'
 /** 与 settings.describe 返回的 volatile form（schemastery toJSON）同构的样例。 */
 function sampleRow() {
   return {
-    ns: 'feishu-channel',
+    ns: 'dsh-lark-channel',
     revision: 7,
     schema: {
       uid: 1,
@@ -27,7 +27,7 @@ function sampleRow() {
 
 test('describeParams：只列 volatile 字段并带上当前值与类型', () => {
   const out = describeParams(sampleRow())
-  assert.equal(out.ns, 'feishu-channel')
+  assert.equal(out.ns, 'dsh-lark-channel')
   assert.equal(out.revision, 7)
   assert.deepEqual(
     out.fields.map((field) => field.name),
@@ -65,10 +65,10 @@ test('checkParamValue：类型校验与数组清洗', () => {
 })
 
 test('normalizeBase：补前导斜杠、去掉尾部斜杠', () => {
-  assert.equal(normalizeBase('/feishu-panel'), '/feishu-panel')
-  assert.equal(normalizeBase('feishu-panel/'), '/feishu-panel')
-  assert.equal(normalizeBase(''), '/feishu-panel')
-  assert.equal(normalizeBase(undefined), '/feishu-panel')
+  assert.equal(normalizeBase('/dsh-lark-panel'), '/dsh-lark-panel')
+  assert.equal(normalizeBase('dsh-lark-panel/'), '/dsh-lark-panel')
+  assert.equal(normalizeBase(''), '/dsh-lark-panel')
+  assert.equal(normalizeBase(undefined), '/dsh-lark-panel')
 })
 
 test('client bundle：注册侧栏图标与 keyed main 页面', async () => {
@@ -86,7 +86,7 @@ test('client bundle：注册侧栏图标与 keyed main 页面', async () => {
     delete globalThis.window
   }
 
-  assert.equal(captured.id, '@local/dsh-feishu-panel')
+  assert.equal(captured.id, '@local/dsh-lark-panel')
   const exports = captured.factory((spec) => {
     assert.equal(spec, 'react')
     return {

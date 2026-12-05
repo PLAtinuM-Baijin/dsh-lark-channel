@@ -59,7 +59,7 @@ export function checkParamValue(field, value) {
 }
 
 export function normalizeBase(value) {
-  const raw = typeof value === 'string' && value.trim() !== '' ? value.trim() : '/feishu-panel'
+  const raw = typeof value === 'string' && value.trim() !== '' ? value.trim() : '/dsh-lark-panel'
   const withSlash = raw.startsWith('/') ? raw : `/${raw}`
   return withSlash.endsWith('/') ? withSlash.slice(0, -1) : withSlash
 }

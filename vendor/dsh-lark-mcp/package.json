@@ -1,0 +1,15 @@
+{
+  "name": "dsh-lark-mcp",
+  "version": "0.1.0",
+  "description": "dsh 精简版 Lark/Feishu MCP server — docs, calendar, tasks, wiki, people, message reading",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@larksuiteoapi/node-sdk": "^1.59.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "tsx": "^4.19.0",
+    "zod": "^3.23.8"
+  }
+}

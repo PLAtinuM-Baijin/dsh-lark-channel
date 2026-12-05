@@ -1,5 +1,5 @@
 /**
- * feishu-channel —— dsh 的飞书（Lark）常驻 channel 插件。
+ * dsh-lark-channel —— dsh 的飞书（Lark）常驻 channel 插件。
  *
  * 形态：一个普通 Cordis Host 插件（`apply(ctx, config)`），随 profile 常驻；
  *      内部跑 `@larksuiteoapi/node-sdk` 的 WSClient 长连接，收 im.message.receive_v1。
@@ -72,7 +72,7 @@ import { createScheduler } from './src/scheduler.js'
 import { createTurnDriver } from './src/turn-driver.js'
 import { createWebMirror } from './src/web-mirror.js'
 
-export const name = 'feishu-channel'
+export const name = 'dsh-lark-channel'
 /** 等服务可用后才激活；缺任何一个，本插件不会启动。 */
 export const inject = ['sessionController', 'agents', 'sessions', 'attachments']
 
@@ -228,7 +228,7 @@ export function apply(ctx, config) {
     if (item === undefined) return
     state.pending.delete(messageId)
     state.queue.push(item)
-    log.info(`feishu-channel: re-queued unclaimed message ${item.messageId} after the turn was cancelled`)
+    log.info(`dsh-lark-channel: re-queued unclaimed message ${item.messageId} after the turn was cancelled`)
   })
   const ws = new Lark.WSClient({
     appId: config.appId,
@@ -251,18 +251,18 @@ export function apply(ctx, config) {
         .then(() => setWsState('running'))
         .catch((error) => {
           setWsState('error', String(error))
-          log.error(`feishu-channel: ws start failed: ${String(error)}`)
-          console.error(`feishu-channel: ws start failed: ${String(error)}`)
+          log.error(`dsh-lark-channel: ws start failed: ${String(error)}`)
+          console.error(`dsh-lark-channel: ws start failed: ${String(error)}`)
         })
     } else {
       // 老版本 SDK 的 start() 不返回 Promise：只能认为调用成功即已开始连接。
       setWsState('running')
     }
-    log.info('feishu-channel: long connection starting')
+    log.info('dsh-lark-channel: long connection starting')
   } catch (error) {
     setWsState('error', String(error))
-    log.error(`feishu-channel: ws start threw: ${String(error)}`)
-    console.error(`feishu-channel: ws start threw: ${String(error)}`)
+    log.error(`dsh-lark-channel: ws start threw: ${String(error)}`)
+    console.error(`dsh-lark-channel: ws start threw: ${String(error)}`)
   }
 
   ctx.effect(
@@ -270,11 +270,11 @@ export function apply(ctx, config) {
       try {
         ws.close()
       } catch (error) {
-        log.warn(`feishu-channel: ws close failed: ${String(error)}`)
+        log.warn(`dsh-lark-channel: ws close failed: ${String(error)}`)
       }
       setWsState('stopped')
     },
-    'feishu-channel.ws',
+    'dsh-lark-channel.ws',
   )
 
   // --- 定时任务 ---------------------------------------------------------
@@ -322,7 +322,7 @@ export function apply(ctx, config) {
         action: panelAction,
         memoryChat: panelMemoryChat,
       }),
-    'feishu-channel.panel',
+    'dsh-lark-channel.panel',
   )
 
   const scheduleTimer = setInterval(() => {
@@ -333,7 +333,7 @@ export function apply(ctx, config) {
       clearInterval(scheduleTimer)
       setChannelRuntime(undefined)
     },
-    'feishu-channel.scheduler',
+    'dsh-lark-channel.scheduler',
   )
 
   function describeTask(task) {
@@ -355,7 +355,7 @@ export function apply(ctx, config) {
     }
     const task = await scheduler.create({ chatId, prompt: input?.prompt, timing: input?.timing })
     const described = describeTask(task)
-    scheduleLog.info(`feishu-channel: scheduled task ${task.id} for ${chatId} at ${described.nextAtText}`)
+    scheduleLog.info(`dsh-lark-channel: scheduled task ${task.id} for ${chatId} at ${described.nextAtText}`)
     return described
   }
 
@@ -366,7 +366,7 @@ export function apply(ctx, config) {
   async function cancelScheduledTask(id) {
     const task = await scheduler.cancel(typeof id === 'string' ? id.trim() : '')
     if (task === undefined) return undefined
-    scheduleLog.info(`feishu-channel: cancelled scheduled task ${task.id}`)
+    scheduleLog.info(`dsh-lark-channel: cancelled scheduled task ${task.id}`)
     return describeTask(task)
   }
 
@@ -385,12 +385,12 @@ export function apply(ctx, config) {
         try {
           fireTask(task)
         } catch (error) {
-          scheduleLog.error(`feishu-channel: failed to fire scheduled task ${task.id}: ${String(error)}`)
+          scheduleLog.error(`dsh-lark-channel: failed to fire scheduled task ${task.id}: ${String(error)}`)
           await scheduler.retry(task)
         }
       }
     } catch (error) {
-      scheduleLog.error(`feishu-channel: scheduler tick failed: ${String(error)}`)
+      scheduleLog.error(`dsh-lark-channel: scheduler tick failed: ${String(error)}`)
     } finally {
       scheduleTickBusy = false
     }
@@ -400,13 +400,13 @@ export function apply(ctx, config) {
   function fireTask(task) {
     if (!canTargetChat(task.chatId)) {
       scheduleLog.warn(
-        `feishu-channel: scheduled task ${task.id} targets ${task.chatId}, which is no longer allowed; dropped`,
+        `dsh-lark-channel: scheduled task ${task.id} targets ${task.chatId}, which is no longer allowed; dropped`,
       )
       return
     }
     const chatType = task.chatId === config.ownerChatId ? 'p2p' : 'group'
     const state = stateFor(task.chatId, chatType)
-    scheduleLog.info(`feishu-channel: firing scheduled task ${task.id} into ${state.sessionId}`)
+    scheduleLog.info(`dsh-lark-channel: firing scheduled task ${task.id} into ${state.sessionId}`)
     handOff(state, undefined, [{ type: 'text', text: scheduledPrompt(task) }], true)
   }
 
@@ -432,7 +432,7 @@ export function apply(ctx, config) {
     if (!isAllowed(message, senderOpenId)) {
       // 只记录 id、不记录正文；首次接入时靠这行拿到 chat_id / open_id 填白名单。
       // 两个白名单都为空时是“发现模式”：用 warn 保证在 dsh 默认日志级别下可见。
-      const line = `feishu-channel: ignored message chat=${message.chat_id} chat_type=${message.chat_type} sender=${senderOpenId ?? 'unknown'} (not allowlisted)`
+      const line = `dsh-lark-channel: ignored message chat=${message.chat_id} chat_type=${message.chat_type} sender=${senderOpenId ?? 'unknown'} (not allowlisted)`
       if (allowLists().discovery) console.warn(line)
       else log.info(line)
       return
@@ -445,7 +445,7 @@ export function apply(ctx, config) {
 
     // 撤回事件可能比消息事件先到：已经撤回的消息不要再交给模型。
     if (recallTombstones.has(message.message_id)) {
-      log.info(`feishu-channel: dropping recalled message ${message.message_id} before delivery`)
+      log.info(`dsh-lark-channel: dropping recalled message ${message.message_id} before delivery`)
       return
     }
 
@@ -494,7 +494,7 @@ export function apply(ctx, config) {
     const index = state.queue.findIndex((item) => item.messageId === messageId)
     if (index >= 0) {
       state.queue.splice(index, 1)
-      log.info(`feishu-channel: dropped queued message ${messageId} after recall`)
+      log.info(`dsh-lark-channel: dropped queued message ${messageId} after recall`)
       return
     }
 
@@ -505,14 +505,14 @@ export function apply(ctx, config) {
         agent.steer(userMessage([{ type: 'text', text: note }]))
         touchDeadline(state)
         void flush(agent)
-        log.info(`feishu-channel: steered recall notice for ${messageId} into the running turn`)
+        log.info(`dsh-lark-channel: steered recall notice for ${messageId} into the running turn`)
         return
       } catch (error) {
-        log.warn(`feishu-channel: failed to steer recall notice for ${messageId}: ${String(error)}`)
+        log.warn(`dsh-lark-channel: failed to steer recall notice for ${messageId}: ${String(error)}`)
       }
     }
     state.notes.push(note)
-    log.info(`feishu-channel: queued recall notice for ${messageId} until the next message`)
+    log.info(`dsh-lark-channel: queued recall notice for ${messageId} until the next message`)
   }
 
   function recallNote(messageId, summary) {
@@ -647,8 +647,8 @@ export function apply(ctx, config) {
     state.ingestChain = state.ingestChain
       .then(() => ingestNow(state, messageId, inbound))
       .catch((error) => {
-        log.error(`feishu-channel: failed to ingest ${messageId} in ${state.sessionId}: ${String(error)}`)
-        console.error(`feishu-channel: failed to ingest ${messageId} in ${state.sessionId}: ${String(error)}`)
+        log.error(`dsh-lark-channel: failed to ingest ${messageId} in ${state.sessionId}: ${String(error)}`)
+        console.error(`dsh-lark-channel: failed to ingest ${messageId} in ${state.sessionId}: ${String(error)}`)
       })
   }
 
@@ -659,7 +659,7 @@ export function apply(ctx, config) {
       const prepared = await prepareInbound(messageId, inbound, isOwnerChat(state.chatId, state.chatType))
       if (recallTombstones.has(messageId)) {
         // 下载期间被撤回：消息作废，归档副本也删掉（prepare 可能刚写进去）。
-        log.info(`feishu-channel: dropping ${messageId} recalled during preparation`)
+        log.info(`dsh-lark-channel: dropping ${messageId} recalled during preparation`)
         void deleteArchived(messageId)
         return
       }
@@ -668,10 +668,10 @@ export function apply(ctx, config) {
       if (notes.length > 0) content.unshift({ type: 'text', text: notes.join('\n\n') })
       handOff(state, messageId, content)
     } catch (error) {
-      log.error(`feishu-channel: failed to prepare ${messageId}: ${String(error)}`)
-      console.error(`feishu-channel: failed to prepare ${messageId}: ${String(error)}`)
+      log.error(`dsh-lark-channel: failed to prepare ${messageId}: ${String(error)}`)
+      console.error(`dsh-lark-channel: failed to prepare ${messageId}: ${String(error)}`)
       await sendText(messageId, '抱歉，处理这条消息时出错了，请稍后再试。', state.chatId).catch((sendError) => {
-        log.warn(`feishu-channel: failed to send error reply: ${String(sendError)}`)
+        log.warn(`dsh-lark-channel: failed to send error reply: ${String(sendError)}`)
       })
     } finally {
       state.inflight.delete(messageId)
@@ -698,14 +698,14 @@ export function apply(ctx, config) {
       ...(preset === undefined ? {} : { agentPreset: preset }),
     })
     if (created.sessionId !== sessionId) {
-      log.warn(`feishu-channel: requested ${sessionId}, got ${created.sessionId}; using the returned id for this chat`)
+      log.warn(`dsh-lark-channel: requested ${sessionId}, got ${created.sessionId}; using the returned id for this chat`)
       rememberSessionId(state.chatId, created.sessionId)
       if (states.get(state.sessionId) === state) states.delete(state.sessionId)
       state.sessionId = created.sessionId
       states.set(state.sessionId, state)
     }
     // logger 不进 journal，排查用 console 单独打一行（不带消息正文）。
-    console.info(`feishu-channel: created session ${created.sessionId} preset=${preset ?? 'default'}`)
+    console.info(`dsh-lark-channel: created session ${created.sessionId} preset=${preset ?? 'default'}`)
 
     const liveAfterCreate = ctx.agents.get(created.sessionId)
     if (liveAfterCreate !== undefined) return liveAfterCreate
@@ -813,11 +813,11 @@ export function apply(ctx, config) {
   async function panelSnapshot() {
     const allow = allowLists()
     const tasks = await listScheduledTasks().catch((error) => {
-      log.warn(`feishu-channel: panel failed to list tasks: ${String(error)}`)
+      log.warn(`dsh-lark-channel: panel failed to list tasks: ${String(error)}`)
       return []
     })
     const memory = await panelMemorySummary().catch((error) => {
-      log.warn(`feishu-channel: panel failed to read memory summary: ${String(error)}`)
+      log.warn(`dsh-lark-channel: panel failed to read memory summary: ${String(error)}`)
       return undefined
     })
     const curator = getCuratorRuntime()?.status() ?? undefined

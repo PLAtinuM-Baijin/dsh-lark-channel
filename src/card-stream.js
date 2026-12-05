@@ -86,7 +86,7 @@ export function createCardStream({
           }))
         } catch (error) {
           // 引用目标可能被撤回/删除；回复失败不能把整条答案吞掉，改发一条新消息。
-          const line = `feishu-channel: card reply to ${handle.replyTo} failed; sending as a new message: ${String(error)}`
+          const line = `dsh-lark-channel: card reply to ${handle.replyTo} failed; sending as a new message: ${String(error)}`
           log.warn(line)
           console.warn(line)
           handle.replyTo = undefined
@@ -104,11 +104,11 @@ export function createCardStream({
       handle.cardId = cardId
       const cardMessageId = res?.data?.message_id
       handle.cardMessageId = typeof cardMessageId === 'string' && cardMessageId !== '' ? cardMessageId : undefined
-      log.info(`feishu-channel: opened streaming card ${cardId} for ${state.sessionId}`)
+      log.info(`dsh-lark-channel: opened streaming card ${cardId} for ${state.sessionId}`)
       pushCardText(handle, renderCardText(handle))
     } catch (error) {
       handle.degraded = true
-      const message = `feishu-channel: streaming card unavailable for ${state.sessionId}; using plain messages: ${String(error)}`
+      const message = `dsh-lark-channel: streaming card unavailable for ${state.sessionId}; using plain messages: ${String(error)}`
       log.warn(message)
       console.warn(message)
     }
@@ -138,7 +138,7 @@ export function createCardStream({
         noteCardPrint(handle, text)
       } catch (error) {
         handle.degraded = true
-        log.warn(`feishu-channel: streaming card update failed for ${cardId}: ${String(error)}`)
+        log.warn(`dsh-lark-channel: streaming card update failed for ${cardId}: ${String(error)}`)
       }
     })
   }
@@ -180,7 +180,7 @@ export function createCardStream({
     state.outbound = state.outbound
       .then(() => finalizeCard(state, handle, commit))
       .catch((error) => {
-        log.warn(`feishu-channel: streaming card finalize failed: ${String(error)}`)
+        log.warn(`dsh-lark-channel: streaming card finalize failed: ${String(error)}`)
       })
   }
 
@@ -228,7 +228,7 @@ export function createCardStream({
       noteCardPrint(handle, text)
     } catch (error) {
       handle.degraded = true
-      log.warn(`feishu-channel: final card update failed for ${handle.cardId}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: final card update failed for ${handle.cardId}: ${String(error)}`)
     }
   }
 
@@ -265,7 +265,7 @@ export function createCardStream({
         data: { settings: JSON.stringify({ config: { streaming_mode: false } }), sequence },
       }))
     } catch (error) {
-      log.warn(`feishu-channel: failed to close streaming card ${handle.cardId}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: failed to close streaming card ${handle.cardId}: ${String(error)}`)
     }
   }
 

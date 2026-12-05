@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-feishu-channel",
+  "name": "@local/dsh-lark-channel",
   "version": "0.1.0",
   "private": true,
   "description": "飞书（Lark）常驻 channel 插件：WS 长连接收消息，按 chat 路由到独立 dsh Session，并把回答发回飞书。",
@@ -25,6 +25,7 @@
     "./schedule-tool": "./src/schedule-tool.js",
     "./panel-runtime": "./src/panel-runtime.js",
     "./curator-runtime": "./src/curator-runtime.js",
+    "./ui/index.js": "./ui/index.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -32,9 +33,11 @@
   "files": [
     "index.js",
     "src/",
+    "vendor/",
     "cordis.patch.yml",
     "AGENTS.md",
     "POWER.md",
+    "DEVELOPMENT.md",
     "locale/*.json",
     "icon.svg",
     "ui/index.js",
@@ -47,8 +50,11 @@
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.5",
     "@larksuiteoapi/node-sdk": "^1.59.0",
-    "@deepseek-ai/schemastery": "^3.18.5"
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "tsx": "^4.19.0",
+    "zod": "^3.23.8"
   },
   "dsh": {
     "bundle": {

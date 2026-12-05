@@ -190,7 +190,7 @@ export function createInbound({ client, log, attachments }) {
             // 一张图失败不影响其余图片和正文，但原因要带给模型。
             const reason = errorText(error)
             failures.push(reason)
-            log.warn(`feishu-channel: failed to fetch post image ${imageKey}: ${reason}`)
+            log.warn(`dsh-lark-channel: failed to fetch post image ${imageKey}: ${reason}`)
           }
         }
         if (images.length === 0 && failures.length > 0) {
@@ -265,8 +265,8 @@ export function createInbound({ client, log, attachments }) {
       }
     } catch (error) {
       const reason = errorText(error)
-      log.warn(`feishu-channel: failed to fetch resource for ${messageId}: ${reason}`)
-      console.warn(`feishu-channel: failed to fetch resource for ${messageId}: ${reason}`)
+      log.warn(`dsh-lark-channel: failed to fetch resource for ${messageId}: ${reason}`)
+      console.warn(`dsh-lark-channel: failed to fetch resource for ${messageId}: ${reason}`)
       const failure =
         inbound.kind === 'image' ? '用户发来一张图片，但下载失败了'
           : inbound.kind === 'audio' ? '用户发来一条语音，但下载失败了'
@@ -304,7 +304,7 @@ export function createInbound({ client, log, attachments }) {
           if (mediaType !== undefined) images.push({ data: buffer, mediaType })
         } catch (error) {
           failed += 1
-          log.warn(`feishu-channel: failed to fetch quoted image ${imageKey}: ${errorText(error)}`)
+          log.warn(`dsh-lark-channel: failed to fetch quoted image ${imageKey}: ${errorText(error)}`)
         }
       }
       const sender = item.sender?.sender_type === 'app' ? '机器人' : item.sender?.id ?? '未知'
@@ -315,8 +315,8 @@ export function createInbound({ client, log, attachments }) {
       }
     } catch (error) {
       const reason = errorText(error)
-      log.warn(`feishu-channel: failed to read quoted message ${quoteId}: ${reason}`)
-      console.warn(`feishu-channel: failed to read quoted message ${quoteId}: ${reason}`)
+      log.warn(`dsh-lark-channel: failed to read quoted message ${quoteId}: ${reason}`)
+      console.warn(`dsh-lark-channel: failed to read quoted message ${quoteId}: ${reason}`)
       return {
         text: `[用户引用了一条消息，但读取失败：${shorten(reason, 300)}。请如实告诉用户你看不到被引用的内容，不要猜测。]`,
         images: [],
@@ -330,8 +330,8 @@ export function createInbound({ client, log, attachments }) {
       return renderMergedForward(await getMessageItems(messageId), messageId)
     } catch (error) {
       const reason = errorText(error)
-      log.warn(`feishu-channel: failed to read merged forward ${messageId}: ${reason}`)
-      console.warn(`feishu-channel: failed to read merged forward ${messageId}: ${reason}`)
+      log.warn(`dsh-lark-channel: failed to read merged forward ${messageId}: ${reason}`)
+      console.warn(`dsh-lark-channel: failed to read merged forward ${messageId}: ${reason}`)
       return `[用户合并转发了一组聊天记录，但读取失败：${shorten(reason, 300)}。请如实告诉用户，不要猜测里面的内容。]`
     }
   }
@@ -364,7 +364,7 @@ export function createInbound({ client, log, attachments }) {
     try {
       names = await fs.readdir(HISTORY_DIR)
     } catch (error) {
-      if (error?.code !== 'ENOENT') log.warn(`feishu-channel: failed to list history for ${messageId}: ${String(error)}`)
+      if (error?.code !== 'ENOENT') log.warn(`dsh-lark-channel: failed to list history for ${messageId}: ${String(error)}`)
       return
     }
     let removed = 0
@@ -374,10 +374,10 @@ export function createInbound({ client, log, attachments }) {
         await fs.rm(join(HISTORY_DIR, name), { force: true })
         removed += 1
       } catch (error) {
-        log.warn(`feishu-channel: failed to delete archived ${name}: ${String(error)}`)
+        log.warn(`dsh-lark-channel: failed to delete archived ${name}: ${String(error)}`)
       }
     }
-    if (removed > 0) log.info(`feishu-channel: deleted ${removed} archived file(s) of recalled message ${messageId}`)
+    if (removed > 0) log.info(`dsh-lark-channel: deleted ${removed} archived file(s) of recalled message ${messageId}`)
   }
 
   /** 附件归档失败不影响这一轮回复：记一笔日志，继续用内存里的数据。 */
@@ -388,7 +388,7 @@ export function createInbound({ client, log, attachments }) {
       await fs.writeFile(path, buffer, { mode: 0o600 })
       return path
     } catch (error) {
-      log.warn(`feishu-channel: failed to archive ${fileName}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: failed to archive ${fileName}: ${String(error)}`)
       return undefined
     }
   }
@@ -407,8 +407,8 @@ export function createInbound({ client, log, attachments }) {
         })),
       ])
     } catch (error) {
-      log.warn(`feishu-channel: failed to admit inbound image: ${String(error)}`)
-      console.warn(`feishu-channel: failed to admit inbound image: ${String(error)}`)
+      log.warn(`dsh-lark-channel: failed to admit inbound image: ${String(error)}`)
+      console.warn(`dsh-lark-channel: failed to admit inbound image: ${String(error)}`)
       return [{ type: 'text', text: `${prepared.text}\n\n（图片读取失败，暂时看不到这张图片。）` }]
     }
   }

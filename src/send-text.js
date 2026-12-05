@@ -88,7 +88,7 @@ async function execute(args, exec, options) {
   }
 
   const runtime = getChannelRuntime()
-  if (runtime === undefined) throw new Error('feishu_send_text: feishu-channel 插件未加载，无法发送')
+  if (runtime === undefined) throw new Error('feishu_send_text: dsh-lark-channel 插件未加载，无法发送')
 
   const messageIds = await runtime.sendChatText(target, text)
   return {

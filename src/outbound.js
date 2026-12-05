@@ -44,7 +44,7 @@ export function createOutbound({ client, log }) {
         }))
       } catch (error) {
         if (chatId === undefined) throw error
-        const line = `feishu-channel: reply to ${messageId} failed; sending directly: ${String(error)}`
+        const line = `dsh-lark-channel: reply to ${messageId} failed; sending directly: ${String(error)}`
         log.warn(line)
         console.warn(line)
         res = checkLark(await client.im.message.create({
@@ -90,8 +90,8 @@ export function createOutbound({ client, log }) {
     try {
       await sendText(messageId, text, chatId)
     } catch (error) {
-      log.warn(`feishu-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
-      console.warn(`feishu-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
+      console.warn(`dsh-lark-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
     }
   }
 
@@ -99,8 +99,8 @@ export function createOutbound({ client, log }) {
     try {
       await sendChatText(chatId, text)
     } catch (error) {
-      log.warn(`feishu-channel: failed to send proactive text to ${chatId}: ${String(error)}`)
-      console.warn(`feishu-channel: failed to send proactive text to ${chatId}: ${String(error)}`)
+      log.warn(`dsh-lark-channel: failed to send proactive text to ${chatId}: ${String(error)}`)
+      console.warn(`dsh-lark-channel: failed to send proactive text to ${chatId}: ${String(error)}`)
     }
   }
 

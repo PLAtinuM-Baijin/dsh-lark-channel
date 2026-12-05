@@ -1,17 +1,17 @@
 /**
  * 飞书面板的 Host 半身。
  *
- * 独立的 Loader 条目（包名 @local/dsh-feishu-panel），不依赖 channel 的
+ * 独立的 Loader 条目（包名 @local/dsh-lark-panel），不依赖 channel 的
  * 模块身份：channel 把状态/动作注册进 panel-runtime.js，这里按需读取。
  *
  * 路由（全部走 connection.requestRejection 的登录与 Host/Origin 校验）：
- *   GET  /feishu-panel/state   通道、会话、任务、整理器、记忆概览
- *   GET  /feishu-panel/memory  全局或某个 chat 的记忆明细
- *   GET  /feishu-panel/params  可热改字段（volatile）与 revision
- *   POST /feishu-panel/params  提交字段修改；并发修改返回 409
- *   GET  /feishu-panel/tools   agent preset 的工具行树
- *   POST /feishu-panel/tools   切换某个工具行的 disabled
- *   POST /feishu-panel/action  手动整理 / 发测试消息 / 取消定时任务
+ *   GET  /dsh-lark-panel/state   通道、会话、任务、整理器、记忆概览
+ *   GET  /dsh-lark-panel/memory  全局或某个 chat 的记忆明细
+ *   GET  /dsh-lark-panel/params  可热改字段（volatile）与 revision
+ *   POST /dsh-lark-panel/params  提交字段修改；并发修改返回 409
+ *   GET  /dsh-lark-panel/tools   agent preset 的工具行树
+ *   POST /dsh-lark-panel/tools   切换某个工具行的 disabled
+ *   POST /dsh-lark-panel/action  手动整理 / 发测试消息 / 取消定时任务
  *
  * 参数读写全部委托给 Host 的 settings 服务（profile 的 cordis.patch.yml），
  * 因此和「设置」页面改的是同一份配置，刷新后以文件为准。
@@ -22,12 +22,12 @@ import { getPanelRuntime } from '../src/panel-runtime.js'
 import { checkParamValue, describeParams, normalizeBase } from './params.js'
 import { describePlugins, setPluginDisabled, validPath } from './presets.js'
 
-export const name = 'feishu-panel'
+export const name = 'dsh-lark-panel'
 export const inject = ['webServer', 'connection']
 
 export const Config = Schema.object({
-  ns: Schema.string().default('feishu-channel').description('被管理条目的 profile id（也是 settings 命名空间）'),
-  routeBase: Schema.string().default('/feishu-panel').description('面板 JSON 路由前缀'),
+  ns: Schema.string().default('dsh-lark-channel').description('被管理条目的 profile id（也是 settings 命名空间）'),
+  routeBase: Schema.string().default('/dsh-lark-panel').description('面板 JSON 路由前缀'),
 })
 
 const MAX_BODY_BYTES = 64 * 1024
@@ -47,7 +47,7 @@ export function apply(ctx, config) {
   for (const [suffix, methods] of routes) {
     ctx.effect(
       () => ctx.webServer.register({ kind: 'exact', path: `${base}${suffix}`, handler: guard(methods) }),
-      `feishu-panel: ${base}${suffix}`,
+      `dsh-lark-panel: ${base}${suffix}`,
     )
   }
 
@@ -67,7 +67,7 @@ export function apply(ctx, config) {
       Promise.resolve()
         .then(() => handler(req, res))
         .catch((error) => {
-          log.warn(`feishu-panel: ${req.method} ${req.url ?? ''} failed: ${String(error)}`)
+          log.warn(`dsh-lark-panel: ${req.method} ${req.url ?? ''} failed: ${String(error)}`)
           if (!res.headersSent) sendJson(res, 500, { error: String(error?.message ?? error) })
           else res.end()
         })
@@ -276,8 +276,8 @@ export function apply(ctx, config) {
     }
     if (body.kind === 'restart') {
       // 单元文件是 Restart=always，干净退出后由 systemd 拉起，不需要 sudo/systemctl。
-      log.warn('feishu-panel: restart requested from panel')
-      console.info('feishu-panel: restart requested from panel')
+      log.warn('dsh-lark-panel: restart requested from panel')
+      console.info('dsh-lark-panel: restart requested from panel')
       sendJson(res, 200, { ok: true, restarting: true })
       setTimeout(() => process.exit(0), 500)
       return
@@ -294,7 +294,7 @@ export function apply(ctx, config) {
   function panelRuntime(res) {
     const runtime = getPanelRuntime()
     if (runtime === undefined) {
-      sendJson(res, 503, { error: 'feishu-channel 插件当前未运行' })
+      sendJson(res, 503, { error: 'dsh-lark-channel 插件当前未运行' })
       return undefined
     }
     return runtime

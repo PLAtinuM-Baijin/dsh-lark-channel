@@ -1,7 +1,7 @@
 /**
  * 定时任务工具 feishu_schedule。
  *
- * 任务由 feishu-channel 常驻插件持有（默认存在 ~/.dsh-feishu-schedules.json），
+ * 任务由 dsh-lark-channel 常驻插件持有（默认存在 ~/.dsh-feishu-schedules.json），
  * 到点后唤醒目标聊天「当天」的 Session，模型这一轮的可见回复会作为新消息
  * 主动发到飞书。只有主人私聊的 feishu-power 会话可以创建/查看/取消。
  */
@@ -108,7 +108,7 @@ async function execute(args, exec, options) {
   }
   const ownerChatId = ownerChatOf(exec, options.ownerChatId)
   const runtime = getChannelRuntime()
-  if (runtime === undefined) throw new Error('feishu_schedule: feishu-channel 插件未加载，无法管理定时任务')
+  if (runtime === undefined) throw new Error('feishu_schedule: dsh-lark-channel 插件未加载，无法管理定时任务')
 
   if (args.action === 'create') {
     const text = typeof args.text === 'string' ? args.text.trim() : ''
