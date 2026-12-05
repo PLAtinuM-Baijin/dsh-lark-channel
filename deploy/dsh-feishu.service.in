@@ -1,0 +1,19 @@
+# 模板：install.sh 替换 @USER@ / @ROOT@ / @PORT@ 后写到 /etc/systemd/system/dsh-feishu.service
+[Unit]
+Description=dsh-lark-channel Feishu bot (@ROOT@)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@ROOT@
+EnvironmentFile=@ROOT@/env
+ExecStart=@ROOT@/runtime/node_modules/.bin/dsh --profile feishu --no-open --port @PORT@
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

@@ -74,7 +74,9 @@ Host 插件与 preset 侧工具（`feishu_memory`、`feishu_reply_mode`、`feish
 | `package.json` | bundle 清单（`dsh.bundle.patch`）；`dsh` 声明兼容的 dsh 版本范围 |
 | `vendor/dsh-lark-mcp` | 内置飞书 MCP 源码（见下文「内置 MCP」） |
 | `test/*.test.js` | `node --test` 用例（见「测试」） |
-| `deploy/dsh-feishu.service` | systemd 单元模板 |
+| `deploy/install.sh` | 一键部署：dsh runtime + profile + 依赖 + env + systemd（可重复执行） |
+| `deploy/env.example` | env 模板（`@ROOT@` 由 install.sh 替换） |
+| `deploy/dsh-feishu.service.in` | systemd 单元模板 |
 | `locale/*.json`、`icon.svg` | Plugin Manager / 设置页的显示信息 |
 
 ## 与 dsh 内部的对应

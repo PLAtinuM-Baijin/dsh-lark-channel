@@ -22,28 +22,57 @@
 
 ## 安装
 
+前置条件：Linux（systemd）、Node.js ≥ 20、`pnpm`（`npm install -g pnpm`），以及一个已开启「长连接」的飞书自建应用（所需权限与事件订阅见「配置」一节的表格）。
+
 ```sh
-# 1. 建一个独立 profile（别用 desktop），模板取 web：它带 session-controller / agent-loop / 持久化
-dsh --profile feishu --from-default-profile web
+git clone <repo-url> ~/dsh-lark/channel
+cd ~/dsh-lark/channel
+./deploy/install.sh
+```
 
-# 2. 把本目录作为一个 bundle 装进该 profile；dsh plugin add 会同时把它写进 dsh.profile.bundles
-dsh plugin --profile feishu add /absolute/path/to/dsh-lark-channel
+脚本可重复执行，依次完成：把固定版本的 dsh 装进 `~/dsh-lark/runtime`；用 web 模板初始化 `feishu` profile 并把本仓库注册为 bundle；装好 bundle 自身依赖（内置 MCP 用的 tsx / MCP SDK / zod）；生成 `~/dsh-lark/env` 并安装 `dsh-feishu` systemd 服务。
 
-# 2b. 本地目录装成的是软链，pnpm 不会替它装自己的依赖（含内置 MCP 用的 tsx / MCP SDK / zod）
-(cd /absolute/path/to/dsh-lark-channel && pnpm install)
+首次运行会在生成 env 后停下：先留空白名单，填好 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` / `DEEPSEEK_API_KEY` 后再跑一次 `./deploy/install.sh` 启动服务。随后给机器人发一条消息（群里 @ 它），按「配置」一节从日志里拿 id 填进白名单。
 
-# 3. 如果当前 dsh 版本没有自动登记，再手动把 "@local/dsh-lark-channel" 加进
-#    $DSH_HOME/profiles/feishu/package.json 的 "dsh.profile.bundles"（只加一次，别重复）
+升级 dsh 本体：`DSH_VERSION=<新版本号> ./deploy/install.sh`（bundle 兼容范围见 `package.json` 的 `engines.dsh`）。安装根目录 / 服务名 / 端口可分别用 `DSH_LARK_ROOT` / `DSH_LARK_SERVICE` / `DSH_LARK_PORT` 覆盖。
 
-# 4. 把两份守则放进这个 profile 的工作目录（路径与 FEISHU_CWD 一致）
-mkdir -p /home/ubuntu/feishu-workspace
-cp /absolute/path/to/dsh-lark-channel/AGENTS.md /absolute/path/to/dsh-lark-channel/POWER.md /home/ubuntu/feishu-workspace/
+| 路径 | 内容 |
+|---|---|
+| `~/dsh-lark/channel` | 本仓库（bundle 源码，更新用 `git pull` 后重跑 install.sh） |
+| `~/dsh-lark/runtime` | dsh 本体（固定版本） |
+| `~/dsh-lark/data/dsh` | `DSH_HOME`：profile、会话、凭据 |
+| `~/dsh-lark/data/memory`、`data/history` | 长期记忆、本地聊天历史 |
+| `~/dsh-lark/data/schedules.json` | 定时任务 |
+| `~/dsh-lark/workspace` | agent 工作目录（`FEISHU_CWD`，放 `AGENTS.md` / `POWER.md`） |
+| `~/dsh-lark/inbox` | 收到的附件（代码内固定路径 `~/feishu-history` 软链到这里） |
+| `~/dsh-lark/env` | 环境变量与密钥（chmod 600，勿提交） |
+
+<details>
+<summary>手动安装（install.sh 的等价步骤）</summary>
+
+```sh
+export DSH_HOME=~/dsh-lark/data/dsh
+
+# 1. 建一个独立 profile（别用 desktop），模板取 web：带 session-controller / agent-loop / 持久化
+dsh --profile feishu --from-default-profile web --dump-config >/dev/null   # 只初始化，不启动
+
+# 2. 把本仓库装成 bundle（同时写进 dsh.profile.bundles）
+dsh plugin --profile feishu add ~/dsh-lark/channel
+
+# 3. link 安装不会代装依赖，在仓库目录补装（含内置 MCP 用的 tsx / MCP SDK / zod）
+(cd ~/dsh-lark/channel && pnpm install --prod --lockfile=false --ignore-scripts)
+
+# 4. 把两份守则放进工作目录（路径与 FEISHU_CWD 一致）
+mkdir -p ~/dsh-lark/workspace
+cp ~/dsh-lark/channel/AGENTS.md ~/dsh-lark/channel/POWER.md ~/dsh-lark/workspace/
 
 # 5. 飞书 MCP 已随 bundle 内置（vendor/dsh-lark-mcp），无需单独部署；
-#    2b 的 pnpm install 会把运行时依赖装好，路径由 patch 按 profile 目录自动解析
+#    路径由 patch 按 profile 目录自动解析
 ```
 
 也可以直接让 dsh 会话里的 agent 用 `plugin_manager install_bundle` 装（它同时完成 pnpm 安装与 bundles 选择）。
+
+</details>
 
 ## 配置
 
@@ -192,41 +221,15 @@ ssh ubuntu@<服务器> "journalctl -u dsh-feishu --no-pager | grep 'dsh web:' | 
 
 ## 常驻运行（systemd）
 
-服务器上 `dsh` 可能只在 npx 缓存里，没有全局命令。先确认路径（`command -v dsh` 或 `find ~/.npm/_npx -name dsh -type f`），再写进 `ExecStart`。
-
-`deploy/dsh-feishu.service` 用 `EnvironmentFile` 读取 `~/.dsh-feishu.env`，密钥不落进 `/etc/systemd/system`：
-
-```ini
-[Unit]
-Description=dsh feishu channel
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=ubuntu
-WorkingDirectory=/home/ubuntu
-EnvironmentFile=/home/ubuntu/.dsh-feishu.env
-ExecStart=/home/ubuntu/.npm/_npx/1e7f6d9597241db0/node_modules/.bin/dsh --profile feishu --no-open --port 3080
-Restart=always
-RestartSec=5
-KillSignal=SIGTERM
-TimeoutStopSec=20
-
-[Install]
-WantedBy=multi-user.target
-```
-
-`~/.dsh-feishu.env` 里再加一行 `DSH_PERMISSION_MODE=danger-full-access`（owner 侧全权限）；不设时默认 `workspace-write`，owner 也只能写工作目录，装包、改 `/etc` 会被沙箱拦住。
-
-安装前先停掉手动前台进程（否则 3080 被占用）：
+`deploy/install.sh` 用 `deploy/dsh-feishu.service.in` 模板生成 `/etc/systemd/system/dsh-feishu.service`（替换 `@USER@` / `@ROOT@` / `@PORT@`），`EnvironmentFile` 指向 `~/dsh-lark/env`，密钥不落进 `/etc/systemd/system`。服务只监听 `127.0.0.1`，公网访问走 SSH 隧道。
 
 ```sh
-sudo cp ~/dsh-feishu.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now dsh-feishu
-journalctl -u dsh-feishu -f
+sudo systemctl status dsh-feishu
+sudo systemctl restart dsh-feishu     # 改完 env / 更新代码后
+sudo journalctl -u dsh-feishu -f
 ```
+
+`~/dsh-lark/env` 里再加一行 `DSH_PERMISSION_MODE=danger-full-access`（owner 侧全权限）；不设时默认 `workspace-write`，owner 也只能写工作目录，装包、改 `/etc` 会被沙箱拦住。
 
 进程级 supervisor 用 systemd；连接级的重连由 `WSClient` 自己负责，dsh 不管。
 
