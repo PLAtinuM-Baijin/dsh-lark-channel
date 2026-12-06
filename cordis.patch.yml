@@ -33,10 +33,7 @@
         memoryDir: !!js (process.env.LARK_MEMORY_DIR || '') # 记忆的文件位置
         curatorTime: !!js (process.env.LARK_CURATOR_TIME || '03:17') # 定时整理时间
 
-    # 控制面板。必须写成相对此补丁文件的路径：dsh 会把 ./ 开头的 name 锚定到
-    # 补丁旁边，而 dsh-client-modules 按「就近 package.json」归属包——路径命中
-    # ui/package.json（@local/dsh-lark-panel，声明了 dsh.client）。写成模块名
-    # @local/dsh-lark-channel/ui/index.js 会归属到 channel 包，浏览器端面板不出现。
+    # 控制面板
     - id: dsh-lark-panel
       name: ./ui/index.js
 
