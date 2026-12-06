@@ -28,7 +28,7 @@ LARK_APP_ID=cli_xxx LARK_APP_SECRET=xxx LARK_OWNER_OPEN_ID=ou_xxx \
 | 云文档评论 | 应用 | 代码显式用 tenant_access_token |
 | wiki 节点的增删改查，以及移动、复制 | 应用 | tenant_access_token，且需应用已加入知识空间 |
 
-需要在开发者后台开通相关权限，你可以直接copy以下JSON来批量导入。
+需要在开发者后台开通相关权限，你可以直接 copy 以下 JSON 来批量导入。
 
 ```json
 {
@@ -87,24 +87,4 @@ LARK_APP_ID=cli_xxx LARK_APP_SECRET=xxx LARK_OWNER_OPEN_ID=ou_xxx \
 
 ## 接入 dsh
 
-本仓库的 MCP 是适配 PLAtinuM 系的版本，如要使用，需要在 dsh 的 preset 里把它挂成一个 MCP server，Agent才能使用。如果你已经部署了 dsh-lark-channel，它的 bundle 下已经写好了下面这段，将把三处 /path/to/dsh-lark-mcp 换成实际路径即可。
-
-```yaml
-  id: mcp-client-lark
-  name: '@deepseek-ai/dsh-mcp-client'
-  config:
-    transport: stdio
-    serverName: lark
-    command: node
-    args:
-      - /path/to/dsh-lark-mcp/node_modules/tsx/dist/cli.mjs
-      - /path/to/dsh-lark-mcp/src/index.ts
-    env:
-      LARK_APP_ID: !!js process.env.LARK_APP_ID
-      LARK_APP_SECRET: !!js process.env.LARK_APP_SECRET
-      LARK_TIMEZONE: Asia/Shanghai
-      LARK_OWNER_OPEN_ID: !!js (process.env.LARK_ALLOWED_OPEN_IDS || '').split(',')[0]
-    cwd: /path/to/dsh-lark-mcp
-    toolCallTimeoutMs: 660000
-```
-其中 **serverName: lark** 是 MCP server 的名称，工具将在 Agent 侧显示为 mcp__lark__\<tool\>。
+本仓库的 MCP 是适配 PLAtinuM 系的版本，已经包含在 dsh-lark-channel 中。工具将在 Agent 侧显示为 mcp__lark__\<tool\>。

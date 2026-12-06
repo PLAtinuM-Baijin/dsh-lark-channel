@@ -2,7 +2,7 @@
   "name": "@local/dsh-lark-channel",
   "version": "0.1.0",
   "private": true,
-  "description": "飞书（Lark）常驻 channel 插件：WS 长连接收消息，按 chat 路由到独立 dsh Session，并把回答发回飞书。",
+  "description": "飞书常驻 channel 插件：WS 长连接收消息，按 chat 路由到独立 dsh Session，并把回答发回飞书。",
   "type": "module",
   "license": "MIT",
   "engines": {
