@@ -2,8 +2,8 @@
  * 飞书面板的浏览器半身。
  *
  * 注册两个客户端 slot：
- *   sidebar.panellist  id=feishu    左栏图标（点击切到整页）
- *   main               key=feishu   占满中栏的控制台页面
+ *   sidebar.panellist  id=lark    左栏图标（点击切到整页）
+ *   main               key=lark   占满中栏的控制台页面
  *
  * 数据来自同源 /dsh-lark-panel/* 路由，登录态沿用 dsh 的 HttpOnly cookie。
  * 这是无构建步骤的 bundle：只用 React.createElement，不依赖其他客户端包。
@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const BASE = '/dsh-lark-panel'
-    const PANEL_ID = 'feishu'
+    const PANEL_ID = 'lark'
     const PANEL_LABEL = '飞书'
     const POLL_MS = 15000
     const STYLE_ID = 'dsh-lark-panel-styles'
@@ -65,7 +65,7 @@ window.__ModuleLoader__.load({
         label: '流式卡片',
         desc: '用流式卡片逐步展示回答；卡片失败时自动退回普通消息。',
       },
-      syncWebToFeishu: {
+      syncWebToLark: {
         label: '网页回合镜像',
         desc: '把网页里对主人飞书会话发起的回合同步到飞书。',
       },
@@ -104,7 +104,7 @@ window.__ModuleLoader__.load({
       '@deepseek-ai/dsh-workflow-ptc': { label: '工作流引擎', desc: '运行 workflow 脚本。' },
       '@deepseek-ai/dsh-tool-workflow': { label: '工作流工具', desc: '创建与推进工作流。' },
       '@local/dsh-lark-channel/memory-context': { label: '记忆注入', desc: '每轮注入全局与本 chat 的记忆。' },
-      '@local/dsh-lark-channel/memory-tool': { label: '记忆读写', desc: 'feishu_memory 工具。' },
+      '@local/dsh-lark-channel/memory-tool': { label: '记忆读写', desc: 'lark_memory 工具。' },
       '@local/dsh-lark-channel/history-context': { label: '聊天历史注入', desc: '注入最近聊天记录与 message_id。' },
       '@local/dsh-lark-channel/reply-tool': { label: '引用回复', desc: '选择引用某条消息回复。' },
       '@local/dsh-lark-channel/send-file': { label: '发送文件', desc: '把服务器文件发回飞书。' },
@@ -608,7 +608,7 @@ window.__ModuleLoader__.load({
       return { snap, error, refreshing, updatedAt, refresh }
     }
 
-    function FeishuPage() {
+    function LarkPage() {
       useStyles()
       const { snap, error, refreshing, updatedAt, refresh } = useSnapshot()
       const [tab, setTab] = React.useState('overview')
@@ -1004,7 +1004,7 @@ window.__ModuleLoader__.load({
                     'span',
                     { className: 'fsp-inline-chips' },
                     h('span', { className: 'fsp-chip' }, config.cardStreaming ? '流式卡片' : '普通消息'),
-                    h('span', { className: 'fsp-chip' }, config.syncWebToFeishu ? '网页镜像 开' : '网页镜像 关'),
+                    h('span', { className: 'fsp-chip' }, config.syncWebToLark ? '网页镜像 开' : '网页镜像 关'),
                   ),
                 ],
                 ['群聊触发', config.requireMentionInGroup ? '仅 @ 机器人' : '全部消息'],
@@ -1794,7 +1794,7 @@ window.__ModuleLoader__.load({
           ? h(EmptyState, {
               icon: IconGrid,
               title: '没有可编辑的 preset',
-              message: '当前 profile 里没有活动的 preset-feishu* 条目，检查本插件的 cordis.patch.yml 是否已加载。',
+              message: '当前 profile 里没有活动的 preset-lark* 条目，检查本插件的 cordis.patch.yml 是否已加载。',
             })
           : h(
               'div',
@@ -2209,7 +2209,7 @@ window.__ModuleLoader__.load({
             name: 'main',
             key: PANEL_ID,
           },
-          FeishuPage,
+          LarkPage,
         ),
       )
     }

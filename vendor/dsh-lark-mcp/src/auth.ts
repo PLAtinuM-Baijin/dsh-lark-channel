@@ -3,7 +3,7 @@
  *
  * Tokens are persisted at ~/.config/dsh-lark-mcp/tokens.json.
  * A background timer refreshes the access_token before it expires.
- * If no token exists, tools return an error directing the user to call feishu_auth_init.
+ * If no token exists, tools return an error directing the user to call lark_auth_init.
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
@@ -18,7 +18,7 @@ export interface TokenStore {
   access_token: string;
   refresh_token: string;
   expires_at: number; // epoch ms
-  owner_open_id?: string; // saved from feishu_auth_whoami — used to send auth cards
+  owner_open_id?: string; // saved from lark_auth_whoami — used to send auth cards
   granted_scopes?: string[]; // OAuth scopes granted so far; persisted so cold restarts don't need re-auth
 }
 
@@ -293,7 +293,7 @@ export function isAuthed(): boolean {
 }
 
 export function getUserToken(): string {
-  if (!tokenStore) throw new Error('Not authenticated. Call feishu_auth_init first.');
+  if (!tokenStore) throw new Error('Not authenticated. Call lark_auth_init first.');
   return tokenStore.access_token;
 }
 
@@ -329,7 +329,7 @@ export function initAuth() {
       process.stderr.write(`[dsh-lark-mcp] Loaded auth token (expires ${new Date(tokenStore.expires_at).toISOString()})\n`);
     }
   } else {
-    process.stderr.write('[dsh-lark-mcp] No auth token found. Use feishu_auth_init to authenticate.\n');
+    process.stderr.write('[dsh-lark-mcp] No auth token found. Use lark_auth_init to authenticate.\n');
   }
 }
 

@@ -1,7 +1,7 @@
 /**
  * 飞书长期记忆的 Markdown 存储层。
  *
- * 目录结构（FEISHU_MEMORY_DIR，默认 ~/.dsh-feishu-memory）：
+ * 目录结构（LARK_MEMORY_DIR，默认 ~/.dsh-lark-memory）：
  *   global.md          ## Persona / ## User profile / ## Facts
  *   chats/<chat_id>.md ## Facts
  *
@@ -26,7 +26,7 @@ export const RENDER_LIMITS = { global: 2000, chat: 1500 }
 
 const CHAT_ID = /^oc_[A-Za-z0-9]+$/
 
-let rootDir = process.env.FEISHU_MEMORY_DIR?.trim() || path.join(os.homedir(), '.dsh-feishu-memory')
+let rootDir = process.env.LARK_MEMORY_DIR?.trim() || path.join(os.homedir(), '.dsh-lark-memory')
 let writeChain = Promise.resolve()
 const cache = new Map()
 
@@ -56,7 +56,7 @@ let dateFormatter
 function todayStamp() {
   if (dateFormatter === undefined) {
     dateFormatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: process.env.FEISHU_MEMORY_TZ?.trim() || 'Asia/Shanghai',
+      timeZone: process.env.LARK_MEMORY_TZ?.trim() || 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

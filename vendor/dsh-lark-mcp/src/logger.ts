@@ -5,7 +5,7 @@
  * Three event types:
  *   {"ts":"...","event":"message","from":"ou_xxx","chat_id":"oc_xxx","text":"..."}
  *   {"ts":"...","event":"raw_message","message_id":"om_xxx","sender_id":"ou_xxx",...}
- *   {"ts":"...","event":"tool_call","tool":"feishu_im_send","params":{...},"ok":true,"ms":142}
+ *   {"ts":"...","event":"tool_call","tool":"lark_im_send","params":{...},"ok":true,"ms":142}
  *
  * Rotation: when dsh-lark-mcp.log exceeds MAX_LOG_BYTES (5 MB), it is renamed to
  * dsh-lark-mcp.log.old (overwriting any previous .old file) and a fresh log is started.
@@ -55,7 +55,7 @@ function write(entry: object): void {
 
 // ── Public API ──────────────────────────────────────────────────────────────
 
-/** Log an incoming Feishu message (called from ws.ts). */
+/** Log an incoming Lark message (called from ws.ts). */
 export function logMessage(opts: {
   from:     string;
   chat_id:  string;

@@ -38,8 +38,8 @@ function createState(dir) {
 }
 
 function defaultDir() {
-  const fromEnv = typeof process.env.FEISHU_HISTORY_DIR === 'string' ? process.env.FEISHU_HISTORY_DIR.trim() : ''
-  return fromEnv === '' ? join(homedir(), '.dsh-feishu-history') : fromEnv
+  const fromEnv = typeof process.env.LARK_HISTORY_DIR === 'string' ? process.env.LARK_HISTORY_DIR.trim() : ''
+  return fromEnv === '' ? join(homedir(), '.dsh-lark-history') : fromEnv
 }
 
 /**
@@ -127,7 +127,7 @@ function loadChat(chatId) {
       }
     }
   } catch (error) {
-    if (error?.code !== 'ENOENT') state.log(`feishu-history: failed to read ${fileFor(chatId)}: ${String(error)}`)
+    if (error?.code !== 'ENOENT') state.log(`lark-history: failed to read ${fileFor(chatId)}: ${String(error)}`)
   }
   if (list.length > MAX_ENTRIES) list.splice(0, list.length - KEEP_ENTRIES)
   state.chats.set(chatId, list)
@@ -138,7 +138,7 @@ function enqueue(chatId, task) {
   const previous = state.chains.get(chatId) ?? Promise.resolve()
   const next = previous
     .then(task)
-    .catch((error) => state.log(`feishu-history: write failed for ${chatId}: ${String(error)}`))
+    .catch((error) => state.log(`lark-history: write failed for ${chatId}: ${String(error)}`))
   state.chains.set(chatId, next)
   void next.finally(() => {
     if (state.chains.get(chatId) === next) state.chains.delete(chatId)

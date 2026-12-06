@@ -1,8 +1,8 @@
 /**
- * feishu_im_* MCP tools — read, search, fetch resources, patch cards.
+ * lark_im_* MCP tools — read, search, fetch resources, patch cards.
  *
- * 发送消息不在这里：dsh 的 dsh-lark-channel 负责回复（feishu_send_text /
- * feishu_reply_mode / feishu_send_file），避免两套发送语义并存。
+ * 发送消息不在这里：dsh 的 dsh-lark-channel 负责回复（lark_send_text /
+ * lark_reply_mode / lark_send_file），避免两套发送语义并存。
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -33,7 +33,7 @@ async function streamToBuffer(stream: any): Promise<Buffer> {
 export function registerImTools(server: McpServer) {
   // ── read ───────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_im_read',
+    'lark_im_read',
     'Read messages from a chat or message thread.',
     {
       container_id:      z.string().describe('chat_id or message_id (for thread)'),
@@ -64,12 +64,12 @@ export function registerImTools(server: McpServer) {
 
   // ── get single message ─────────────────────────────────────────────────────
   server.tool(
-    'feishu_im_get_message',
+    'lark_im_get_message',
     [
       'Get one message by its message_id (om_xxx) — e.g. read a quoted/replied-to message',
-      'referenced by parent_message_id in feishu_im_watch output.',
+      'referenced by parent_message_id in lark_im_watch output.',
       '',
-      'For msg_type=file the content holds file_key/file_name — pass them to feishu_im_fetch_resource',
+      'For msg_type=file the content holds file_key/file_name — pass them to lark_im_fetch_resource',
       'to download it. For msg_type=image the content holds image_key.',
     ].join('\n'),
     {
@@ -98,7 +98,7 @@ export function registerImTools(server: McpServer) {
 
   // ── fetch_resource ─────────────────────────────────────────────────────────
   server.tool(
-    'feishu_im_fetch_resource',
+    'lark_im_fetch_resource',
     'Download a file or image from a Lark message to a local temp file. Use the file_key or image_key from message content.',
     {
       message_id: z.string().describe('Message ID (om_xxx)'),
@@ -117,7 +117,7 @@ export function registerImTools(server: McpServer) {
       const stream = typeof res.getReadableStream === 'function' ? res.getReadableStream() : res;
       const buffer = await streamToBuffer(stream);
 
-      // Prefer the original filename's extension — Feishu reports generic content-types
+      // Prefer the original filename's extension — Lark reports generic content-types
       // (e.g. application/msword for .docx), which would otherwise save as .bin.
       let nameExt = '';
       if (type === 'file') {
@@ -148,7 +148,7 @@ export function registerImTools(server: McpServer) {
 
   // ── search ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_im_search',
+    'lark_im_search',
     'Search messages by keyword. Returns matching message IDs.',
     {
       query:     z.string().describe('Search keyword'),
@@ -170,13 +170,13 @@ export function registerImTools(server: McpServer) {
 
   // ── patch (update card content) ────────────────────────────────────────────
   server.tool(
-    'feishu_im_patch',
+    'lark_im_patch',
     [
       'Update the content of an existing interactive card message in-place.',
       'Use this to transition a card from one state to another (e.g. blue auth button → green success).',
       '',
       'message_id — the om_xxx ID returned when the card was originally sent.',
-      'card       — the new card JSON (same format as feishu_im_send card param).',
+      'card       — the new card JSON (same format as lark_im_send card param).',
     ].join('\n'),
     {
       message_id: z.string().describe('Message ID to update (om_xxx)'),

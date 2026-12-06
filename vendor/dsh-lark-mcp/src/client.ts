@@ -48,7 +48,7 @@ export async function withAuth<T>(fn: () => Promise<T>): Promise<{ content: Arra
     const msg = err?.message ?? String(err);
     // Auth errors
     if (msg.includes('Not authenticated') || msg.includes('99991663') || msg.includes('99991668')) {
-      return { content: [{ type: 'text', text: `Authentication required. Call feishu_auth_init to authorize. Error: ${msg}` }] };
+      return { content: [{ type: 'text', text: `Authentication required. Call lark_auth_init to authorize. Error: ${msg}` }] };
     }
     return { content: [{ type: 'text', text: `Error: ${msg}` }] };
   }

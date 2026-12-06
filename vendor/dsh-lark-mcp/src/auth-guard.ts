@@ -5,7 +5,7 @@
  *   withModuleAuth(module, fn) — drop-in for withAuth() that also checks OAuth scopes.
  *   If the required scopes are missing, it BLOCKS inline:
  *     1. Starts an OAuth device flow
- *     2. Sends an auth card to the owner in Feishu (one card, not two)
+ *     2. Sends an auth card to the owner in Lark (one card, not two)
  *     3. Polls until the user clicks Authorize or Deny
  *     4. On success → continues into fn() transparently (returns [Newly authorized: X] note to MCP client)
  *     5. On denial → returns an error string immediately
@@ -13,7 +13,7 @@
  * Trade-off: Blocking here means the watch loop stalls during auth. This is acceptable
  * because auth is a user-initiated gate — the user must act before anything can proceed anyway.
  * Non-blocking auth (fire-and-forget poll) caused duplicate cards when callers also called
- * feishu_auth_init manually, which is why we consolidated here.
+ * lark_auth_init manually, which is why we consolidated here.
  *
  * Scope accumulation: each new OAuth token includes previously-granted scopes, so repeated
  * single-module auths (calendar, then docs) don't revoke prior grants.
@@ -118,7 +118,7 @@ export async function requireModuleAuth(module: string): Promise<string | null> 
 
 /**
  * Drop-in replacement for withAuth that also checks module scopes first.
- * If auth/scope is missing, sends a Feishu card and returns an error immediately.
+ * If auth/scope is missing, sends a Lark card and returns an error immediately.
  */
 export async function withModuleAuth<T>(
   module: string,

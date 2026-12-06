@@ -1,5 +1,5 @@
 /**
- * feishu_task_* MCP tools — ported from the personal plugin's task.ts.
+ * lark_task_* MCP tools — ported from the personal plugin's task.ts.
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -80,7 +80,7 @@ async function getMyOpenId(): Promise<string | undefined> {
 export function registerTaskTools(server: McpServer) {
   // ── create ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_create',
+    'lark_task_create',
     'Create a task. Automatically assigns it to you so it appears in your task list.',
     {
       summary:       z.string().describe('Task title'),
@@ -123,7 +123,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── list ───────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_list',
+    'lark_task_list',
     'List tasks. Without tasklist_guid, returns "My Tasks" (tasks where you are a member).',
     {
       completed:     z.boolean().optional().describe('false = pending, true = done, omit = all'),
@@ -163,7 +163,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── patch ──────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_patch',
+    'lark_task_patch',
     'Update a task. Use completed:true to mark done, false to reopen. Use due:"none" to clear due date.',
     {
       task_guid:   z.string().describe('Task GUID'),
@@ -210,7 +210,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── delete ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_delete',
+    'lark_task_delete',
     'Delete a task.',
     { task_guid: z.string() },
     async ({ task_guid }) => withModuleAuth('task', async () => {
@@ -223,7 +223,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── list_lists ─────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_list_lists',
+    'lark_task_list_lists',
     'List all your tasklists.',
     { page_size: z.number().int().default(50).optional() },
     async ({ page_size }) => withModuleAuth('task', async () => {
@@ -239,7 +239,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── create_list ────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_create_list',
+    'lark_task_create_list',
     'Create a new tasklist.',
     { name: z.string().describe('Tasklist name') },
     async ({ name }) => withModuleAuth('task', async () => {
@@ -252,7 +252,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── patch_list ─────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_patch_list',
+    'lark_task_patch_list',
     'Rename a tasklist.',
     { tasklist_guid: z.string(), name: z.string().describe('New name') },
     async ({ tasklist_guid, name }) => withModuleAuth('task', async () => {
@@ -267,7 +267,7 @@ export function registerTaskTools(server: McpServer) {
 
   // ── delete_list ────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_task_delete_list',
+    'lark_task_delete_list',
     'Delete a tasklist.',
     { tasklist_guid: z.string() },
     async ({ tasklist_guid }) => withModuleAuth('task', async () => {

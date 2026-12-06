@@ -1,7 +1,7 @@
 {
   "name": "dsh-lark-mcp",
   "version": "0.1.0",
-  "description": "dsh 精简版 Lark/Feishu MCP server — docs, calendar, tasks, wiki, people, message reading",
+  "description": "dsh 精简版 Lark MCP server — docs, calendar, tasks, wiki, people, message reading",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts"

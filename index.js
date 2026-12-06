@@ -14,18 +14,18 @@
  *      绝对上限；超时取消时，没被模型领取的消息会自动放回队列重开一轮。
  * 撤回：监听 im.message.recalled_v1。事件不带内容，插件自己留最近消息摘要；
  *      运行中被撤回用 steer 提示模型忽略，空闲时挂到下一条消息前面。
- * 媒体：下载到的附件一律归档到 ~/feishu-history/files（不自动清理；撤回时删除该消息的归档副本）。
+ * 媒体：下载到的附件一律归档到 ~/lark-history/files（不自动清理；撤回时删除该消息的归档副本）。
  *      owner 会话给绝对路径，由 power preset 自己用命令处理；群聊没有工具，
  *      维持图片 image block / 文本内联 / 其余一句说明。
  * 引用：入站消息带 parent_id（引用/回复）时，按 message_id 读回被引用的消息放进正文，
  *      引用里的图片也会下载给模型看；合并转发（merge_forward）用同一接口取全部
  *      子消息，其中的卡片消息会提取卡片里的文字。两者都只依赖 im:message:readonly，
  *      不需要拉群历史的重权限。
- * 主动：定时任务由本插件持有（scheduler.js，默认 ~/.dsh-feishu-schedules.json），
+ * 主动：定时任务由本插件持有（scheduler.js，默认 ~/.dsh-lark-schedules.json），
  *      到点唤醒目标 chat“当天”的 Session；这轮回复不引用消息，用 im.message.create
- *      直接发到聊天。feishu_send_text 工具也可以随时主动发一条 Markdown 消息。
+ *      直接发到聊天。lark_send_text 工具也可以随时主动发一条 Markdown 消息。
  * 发送方式：默认用 im.message.create 直接发新消息；模型确实需要指明在回应哪一句时，
- *      可以在输出正文前调用 feishu_reply_mode 改成引用（缺省引用触发消息，也可以
+ *      可以在输出正文前调用 lark_reply_mode 改成引用（缺省引用触发消息，也可以
  *      引用本地历史里的另一条；history-store.js 维护含 message_id 的最近聊天记录，
  *      history-context.js 每轮只注入少量）。
  *      引用目标被撤回/删除导致回复失败时，自动改发一条不引用的新消息。
@@ -80,21 +80,21 @@ export const Config = Schema.object({
   appId: Schema.string().required().description('飞书自建应用 App ID'),
   appSecret: Schema.string().required().description('飞书自建应用 App Secret（建议用 !!js process.env.* 注入）'),
   cwd: Schema.string().description('每个 Session 的工作目录；缺省用 Host 的默认目录'),
-  agentPreset: Schema.string().default('feishu').volatile().description('普通 chat（群聊、非 owner 私聊）创建 Session 时使用的 agent preset'),
+  agentPreset: Schema.string().default('lark').volatile().description('普通 chat（群聊、非 owner 私聊）创建 Session 时使用的 agent preset'),
   ownerChatId: Schema.string().default('').description('主人私聊的 chat_id；该 chat 使用 ownerPreset'),
-  ownerPreset: Schema.string().default('feishu-power').volatile().description('主人私聊使用的 agent preset'),
+  ownerPreset: Schema.string().default('lark-power').volatile().description('主人私聊使用的 agent preset'),
   replyTimeoutMs: Schema.number().default(180000).volatile().description('一轮没有新产出且没有新消息时，等待多久算超时'),
   ownerReplyTimeoutMs: Schema.number().default(900000).volatile().description('主人私聊的轮次空闲超时；power 任务经常超过 3 分钟'),
   maxTurnMs: Schema.number().default(1800000).volatile().description('单轮绝对上限（含中途追加消息）；到达后强制中止'),
   cardStreaming: Schema.boolean().default(true).volatile().description('用流式卡片发送模型回复（飞书端打字机）；关闭则每步发一条普通富文本消息'),
-  syncWebToFeishu: Schema.boolean().default(true).volatile().description('网页端在当天主人会话里发起的对话同步到飞书：问题带 [user asked from web] 前缀，助手文本逐条转发'),
+  syncWebToLark: Schema.boolean().default(true).volatile().description('网页端在当天主人会话里发起的对话同步到飞书：问题带 [user asked from web] 前缀，助手文本逐条转发'),
 
-  scheduleFile: Schema.string().default('').description('定时任务持久化文件；缺省 ~/.dsh-feishu-schedules.json'),
-  historyDir: Schema.string().default('').description('本地聊天历史目录；缺省 ~/.dsh-feishu-history'),
+  scheduleFile: Schema.string().default('').description('定时任务持久化文件；缺省 ~/.dsh-lark-schedules.json'),
+  historyDir: Schema.string().default('').description('本地聊天历史目录；缺省 ~/.dsh-lark-history'),
   requireMentionInGroup: Schema.boolean().default(true).volatile().description('群聊里只有 @机器人 才回应'),
   allowedChatIds: Schema.array(Schema.string()).default([]).volatile().description('允许的群聊 chat_id；空数组表示不接收任何群聊'),
   allowedOpenIds: Schema.array(Schema.string()).default([]).volatile().description('允许私聊的用户 open_id；空数组表示不接收任何私聊'),
-  sessionPrefix: Schema.string().default('feishu-').description('Session id 前缀'),
+  sessionPrefix: Schema.string().default('lark-').description('Session id 前缀'),
   timeZone: Schema.string().default('Asia/Shanghai').description('会话按哪个时区切日'),
   logLevel: Schema.string().default('info').description('Lark SDK 日志级别：fatal/error/warn/info/debug/trace'),
 })
@@ -279,7 +279,7 @@ export function apply(ctx, config) {
 
   // --- 定时任务 ---------------------------------------------------------
   const scheduleFile =
-    config.scheduleFile.trim() === '' ? join(homedir(), '.dsh-feishu-schedules.json') : config.scheduleFile.trim()
+    config.scheduleFile.trim() === '' ? join(homedir(), '.dsh-lark-schedules.json') : config.scheduleFile.trim()
   // 调度相关日志同时走 console：ctx.logger 不进终端/journal，出问题时得能看到。
   const scheduleLog = {
     info: (message) => {
@@ -303,7 +303,7 @@ export function apply(ctx, config) {
     timeStyle: 'short',
   })
 
-  // preset 工具（feishu_send_text / feishu_schedule）通过这个单例回到 channel。
+  // preset 工具（lark_send_text / lark_schedule）通过这个单例回到 channel。
   setChannelRuntime({
     createTask: createScheduledTask,
     listTasks: listScheduledTasks,
@@ -351,7 +351,7 @@ export function apply(ctx, config) {
   async function createScheduledTask(input) {
     const chatId = typeof input?.chatId === 'string' ? input.chatId.trim() : ''
     if (!canTargetChat(chatId)) {
-      throw new Error(`feishu_schedule: 目标 ${chatId || '(空)'} 不是主人私聊或白名单群聊`)
+      throw new Error(`lark_schedule: 目标 ${chatId || '(空)'} 不是主人私聊或白名单群聊`)
     }
     const task = await scheduler.create({ chatId, prompt: input?.prompt, timing: input?.timing })
     const described = describeTask(task)
@@ -581,7 +581,7 @@ export function apply(ctx, config) {
       sweepFrom: 0,
       replyTo: undefined,
       proactive: false,
-      // 模型通过 feishu_reply_mode 选择的这一轮发送方式；undefined 表示默认直发（不引用）。
+      // 模型通过 lark_reply_mode 选择的这一轮发送方式；undefined 表示默认直发（不引用）。
       delivery: undefined,
       ingestChain: Promise.resolve(),
       turnStartedAt: 0,
@@ -785,10 +785,10 @@ export function apply(ctx, config) {
     const sessionId = typeof input?.sessionId === 'string' ? input.sessionId : ''
     const state = states.get(sessionId)
     if (state === undefined || state.retired) {
-      throw new Error('feishu_reply_mode: 当前飞书会话不处于运行状态')
+      throw new Error('lark_reply_mode: 当前飞书会话不处于运行状态')
     }
     const mode = input?.mode
-    if (mode !== 'direct' && mode !== 'reply') throw new Error('feishu_reply_mode: mode 必须是 direct 或 reply')
+    if (mode !== 'direct' && mode !== 'reply') throw new Error('lark_reply_mode: mode 必须是 direct 或 reply')
     if (mode === 'direct') {
       state.delivery = { mode: 'direct' }
       return { mode: 'direct' }
@@ -797,11 +797,11 @@ export function apply(ctx, config) {
     if (replyTo === '') {
       replyTo = state.replyTo ?? ''
       if (replyTo === '') {
-        throw new Error('feishu_reply_mode: 这一轮没有触发消息可引用；请提供 message_id，或改用 mode=direct')
+        throw new Error('lark_reply_mode: 这一轮没有触发消息可引用；请提供 message_id，或改用 mode=direct')
       }
     }
     if (!hasMessage(state.chatId, replyTo)) {
-      throw new Error(`feishu_reply_mode: 消息 ${replyTo} 不在最近聊天记录里，不能引用`)
+      throw new Error(`lark_reply_mode: 消息 ${replyTo} 不在最近聊天记录里，不能引用`)
     }
     state.delivery = { mode: 'reply', replyTo }
     return { mode: 'reply', replyTo }
@@ -833,7 +833,7 @@ export function apply(ctx, config) {
         ownerReplyTimeoutMs: config.ownerReplyTimeoutMs.get(),
         maxTurnMs: config.maxTurnMs.get(),
         cardStreaming: config.cardStreaming.get(),
-        syncWebToFeishu: config.syncWebToFeishu.get(),
+        syncWebToLark: config.syncWebToLark.get(),
         requireMentionInGroup: config.requireMentionInGroup.get(),
         sessionPrefix: config.sessionPrefix,
         timeZone: config.timeZone,

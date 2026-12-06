@@ -5,8 +5,8 @@
 ## 修改细节
 
 - **移除**：WS 长连接、watch 轮询、定时任务、卡片回调；
-- **修改**：feishu_im_send / send_confirm / send_form / send_progress 替换为 feishu_send_text / feishu_reply_mode / feishu_send_file；
-- **保留**：auth（status/init/whoami）、people_search、calendar、task、docs、wiki、评论，以及消息读取类 feishu_im_read / get_message / fetch_resource / search / patch。token 文件与日志： `~/.config/dsh-lark-mcp/tokens.json`， `~/.config/dsh-lark-mcp/dsh-lark-mcp.log`。
+- **修改**：lark_im_send / send_confirm / send_form / send_progress 替换为 lark_send_text / lark_reply_mode / lark_send_file；
+- **保留**：auth（status/init/whoami）、people_search、calendar、task、docs、wiki、评论，以及消息读取类 lark_im_read / get_message / fetch_resource / search / patch。token 文件与日志： `~/.config/dsh-lark-mcp/tokens.json`， `~/.config/dsh-lark-mcp/dsh-lark-mcp.log`。
 
 ## 运行
 
@@ -15,7 +15,7 @@ LARK_APP_ID=cli_xxx LARK_APP_SECRET=xxx LARK_OWNER_OPEN_ID=ou_xxx \
   node node_modules/tsx/dist/cli.mjs src/index.ts
 ```
 
-`feishu_auth_init` 会推授权卡片给 owner，轮询到 token 后落盘，之后可以自动续杯。第一次发授权卡片和 API 调用都需要先在飞书开发者后台为应用开通对应 scope，详见下节。
+`lark_auth_init` 会推授权卡片给 owner，轮询到 token 后落盘，之后可以自动续杯。第一次发授权卡片和 API 调用都需要先在飞书开发者后台为应用开通对应 scope，详见下节。
 
 ## 权限
 
@@ -90,21 +90,21 @@ LARK_APP_ID=cli_xxx LARK_APP_SECRET=xxx LARK_OWNER_OPEN_ID=ou_xxx \
 本仓库的 MCP 是适配 PLAtinuM 系的版本，如要使用，需要在 dsh 的 preset 里把它挂成一个 MCP server，Agent才能使用。如果你已经部署了 dsh-lark-channel，它的 bundle 下已经写好了下面这段，将把三处 /path/to/dsh-lark-mcp 换成实际路径即可。
 
 ```yaml
-  id: mcp-client-feishu
+  id: mcp-client-lark
   name: '@deepseek-ai/dsh-mcp-client'
   config:
     transport: stdio
-    serverName: feishu
+    serverName: lark
     command: node
     args:
       - /path/to/dsh-lark-mcp/node_modules/tsx/dist/cli.mjs
       - /path/to/dsh-lark-mcp/src/index.ts
     env:
-      LARK_APP_ID: !!js process.env.FEISHU_APP_ID
-      LARK_APP_SECRET: !!js process.env.FEISHU_APP_SECRET
+      LARK_APP_ID: !!js process.env.LARK_APP_ID
+      LARK_APP_SECRET: !!js process.env.LARK_APP_SECRET
       LARK_TIMEZONE: Asia/Shanghai
-      LARK_OWNER_OPEN_ID: !!js (process.env.FEISHU_ALLOWED_OPEN_IDS || '').split(',')[0]
+      LARK_OWNER_OPEN_ID: !!js (process.env.LARK_ALLOWED_OPEN_IDS || '').split(',')[0]
     cwd: /path/to/dsh-lark-mcp
     toolCallTimeoutMs: 660000
 ```
-其中 **serverName: feishu** 是 MCP server 的名称，工具将在 Agent 侧显示为 mcp__feishu__\<tool\>。
+其中 **serverName: lark** 是 MCP server 的名称，工具将在 Agent 侧显示为 mcp__lark__\<tool\>。

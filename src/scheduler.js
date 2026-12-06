@@ -185,7 +185,7 @@ export function createScheduler({ file, timeZone, log }) {
     if (task.daily !== null) return false
     const attempts = (task.attempts ?? 0) + 1
     if (attempts >= RETRY_LIMIT) {
-      log.warn(`feishu-scheduler: task ${task.id} failed ${attempts} times; giving up`)
+      log.warn(`lark-scheduler: task ${task.id} failed ${attempts} times; giving up`)
       return false
     }
     tasks.push({ ...task, attempts, nextAt: now + RETRY_DELAY_MS })
@@ -200,7 +200,7 @@ export function createScheduler({ file, timeZone, log }) {
     try {
       raw = await fs.readFile(file, 'utf8')
     } catch (error) {
-      if (error?.code !== 'ENOENT') log.warn(`feishu-scheduler: failed to read ${file}: ${String(error)}`)
+      if (error?.code !== 'ENOENT') log.warn(`lark-scheduler: failed to read ${file}: ${String(error)}`)
       return
     }
     try {
@@ -209,11 +209,11 @@ export function createScheduler({ file, timeZone, log }) {
       const valid = []
       for (const task of Array.isArray(data?.tasks) ? data.tasks : []) {
         if (!isTask(task)) {
-          log.warn(`feishu-scheduler: dropped malformed task entry in ${file}`)
+          log.warn(`lark-scheduler: dropped malformed task entry in ${file}`)
           continue
         }
         if (task.daily === null && task.nextAt < now - GRACE_MS) {
-          log.warn(`feishu-scheduler: dropped stale one-off task ${task.id} (missed by more than 24h)`)
+          log.warn(`lark-scheduler: dropped stale one-off task ${task.id} (missed by more than 24h)`)
           continue
         }
         if (task.daily !== null && task.nextAt <= now) {
@@ -224,7 +224,7 @@ export function createScheduler({ file, timeZone, log }) {
       }
       tasks = valid
     } catch (error) {
-      log.warn(`feishu-scheduler: ${file} is not valid JSON; starting with no tasks: ${String(error)}`)
+      log.warn(`lark-scheduler: ${file} is not valid JSON; starting with no tasks: ${String(error)}`)
       tasks = []
     }
   }
@@ -249,7 +249,7 @@ export function createScheduler({ file, timeZone, log }) {
         await fs.writeFile(temp, snapshot, { mode: 0o600 })
         await fs.rename(temp, file)
       } catch (error) {
-        log.error(`feishu-scheduler: failed to persist ${file}: ${String(error)}`)
+        log.error(`lark-scheduler: failed to persist ${file}: ${String(error)}`)
       }
     })
     return writeChain

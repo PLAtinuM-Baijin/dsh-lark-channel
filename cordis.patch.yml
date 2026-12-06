@@ -7,40 +7,40 @@
       name: '@local/dsh-lark-channel'
       config:
         # 密钥不要写进 YAML：Loader 在激活时对这段表达式求值。
-        appId: !!js process.env.FEISHU_APP_ID
-        appSecret: !!js process.env.FEISHU_APP_SECRET
-        cwd: !!js process.env.FEISHU_CWD
-        agentPreset: feishu
+        appId: !!js process.env.LARK_APP_ID
+        appSecret: !!js process.env.LARK_APP_SECRET
+        cwd: !!js process.env.LARK_CWD
+        agentPreset: lark
         # 主人私聊单独用高权限 preset；chat_id 来自飞书事件，消息内容改不了路由。
-        ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
-        ownerPreset: feishu-power
+        ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
+        ownerPreset: lark-power
         # 一轮里没有新产出/新消息时的等待上限；有新消息或新产出会重新计时。
         replyTimeoutMs: 180000
         ownerReplyTimeoutMs: 900000
         # 单轮绝对上限（含中途追加消息）；避免群聊刷屏把一轮无限延长。
         maxTurnMs: 1800000
         # 流式卡片：飞书端打字机效果；关掉就退回每步一条普通富文本消息。
-        cardStreaming: !!js (process.env.FEISHU_CARD_STREAMING || 'true') !== 'false'
+        cardStreaming: !!js (process.env.LARK_CARD_STREAMING || 'true') !== 'false'
         # 网页面板里在当天主人会话中发起的对话，同步镜像到飞书（问题带 [user asked from web]）。
-        syncWebToFeishu: !!js (process.env.FEISHU_SYNC_WEB || 'true') !== 'false'
-        # 定时任务落盘位置；空字符串时用 ~/.dsh-feishu-schedules.json。
-        scheduleFile: !!js (process.env.FEISHU_SCHEDULE_FILE || '')
-        # 本地聊天历史（含 message_id）；空字符串时用 ~/.dsh-feishu-history。
-        historyDir: !!js (process.env.FEISHU_HISTORY_DIR || '')
+        syncWebToLark: !!js (process.env.LARK_SYNC_WEB || 'true') !== 'false'
+        # 定时任务落盘位置；空字符串时用 ~/.dsh-lark-schedules.json。
+        scheduleFile: !!js (process.env.LARK_SCHEDULE_FILE || '')
+        # 本地聊天历史（含 message_id）；空字符串时用 ~/.dsh-lark-history。
+        historyDir: !!js (process.env.LARK_HISTORY_DIR || '')
         requireMentionInGroup: true
         # 空白名单 = 谁都不回；首次接入时看日志里的 chat= / sender=，再填这两个环境变量。
-        allowedChatIds: !!js (process.env.FEISHU_ALLOWED_CHAT_IDS || '').split(',')
-        allowedOpenIds: !!js (process.env.FEISHU_ALLOWED_OPEN_IDS || '').split(',')
-        sessionPrefix: feishu-
+        allowedChatIds: !!js (process.env.LARK_ALLOWED_CHAT_IDS || '').split(',')
+        allowedOpenIds: !!js (process.env.LARK_ALLOWED_OPEN_IDS || '').split(',')
+        sessionPrefix: lark-
         timeZone: Asia/Shanghai
         logLevel: info
 
-    # 每晚的顶层记忆整理：读最近会话 → 让 feishu-root 用 feishu_memory 工具整理。
-    - id: feishu-memory-curator
+    # 每晚的顶层记忆整理：读最近会话 → 让 lark-root 用 lark_memory 工具整理。
+    - id: lark-memory-curator
       name: '@local/dsh-lark-channel/memory-curator'
       config:
-        memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
-        curatorTime: !!js (process.env.FEISHU_CURATOR_TIME || '03:17')
+        memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
+        curatorTime: !!js (process.env.LARK_CURATOR_TIME || '03:17')
 
     # 控制面板：Host JSON 路由 + 浏览器 bundle。单独的包（ui/package.json），
     # 因为 channel 包里已有两个 Loader 条目指向同一 package.json，不能再声明 dsh.client。
@@ -48,15 +48,15 @@
       name: '@local/dsh-lark-channel/ui/index.js'
 
     # 这个 preset 决定飞书会话能用什么：没有 shell、没有文件读写、没有 jobs。
-    - id: preset-feishu
+    - id: preset-lark
       name: '@deepseek-ai/dsh-agent-preset'
       config:
-        id: feishu
+        id: lark
         name: 飞书机器人
         description: 纯对话：无 shell、无文件读写、无后台任务。
         order: 20
         plugins:
-          # 从 FEISHU_CWD/AGENTS.md 加载守则；dsh-base 里这一行默认 disabled。
+          # 从 LARK_CWD/AGENTS.md 加载守则；dsh-base 里这一行默认 disabled。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -73,18 +73,18 @@
           - id: memory-context
             name: '@local/dsh-lark-channel/memory-context'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
           # 记忆读写工具；作用域守卫在插件里硬编码。
           - id: memory-tool
             name: '@local/dsh-lark-channel/memory-tool'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
           # 每轮注入最近聊天记录（含 message_id），让模型知道该引用哪句。
           - id: history-context
             name: '@local/dsh-lark-channel/history-context'
             config:
-              historyDir: !!js (process.env.FEISHU_HISTORY_DIR || '')
+              historyDir: !!js (process.env.LARK_HISTORY_DIR || '')
           # 模型选择发送方式：引用回复某条，或直接发一条新消息。
           - id: reply-tool
             name: '@local/dsh-lark-channel/reply-tool'
@@ -106,10 +106,10 @@
                   tailChars: 1024
 
     # 主人私聊专用：等同一个跑在服务器上的 agent，工具齐全。
-    - id: preset-feishu-power
+    - id: preset-lark-power
       name: '@deepseek-ai/dsh-agent-preset'
       config:
-        id: feishu-power
+        id: lark-power
         name: 飞书机器人（owner 全权限）
         description: 主人私聊专用：shell、文件、搜索、网页、后台任务、子代理、发文件回飞书。
         order: 22
@@ -132,17 +132,17 @@
           - id: memory-context
             name: '@local/dsh-lark-channel/memory-context'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
           - id: memory-tool
             name: '@local/dsh-lark-channel/memory-tool'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
           # 每轮注入最近聊天记录（含 message_id），让模型知道该引用哪句。
           - id: history-context
             name: '@local/dsh-lark-channel/history-context'
             config:
-              historyDir: !!js (process.env.FEISHU_HISTORY_DIR || '')
+              historyDir: !!js (process.env.LARK_HISTORY_DIR || '')
           # 模型选择发送方式：引用回复某条，或直接发一条新消息。
           - id: reply-tool
             name: '@local/dsh-lark-channel/reply-tool'
@@ -151,20 +151,20 @@
           # 源码随本 bundle 在 vendor/dsh-lark-mcp，tsx 来自 bundle 自己的依赖。
           # 路径由 baseUrl（profile 目录）拼出：profile/node_modules/@local/dsh-lark-channel
           # 是指向 bundle 根的软链，所以 bundle 装到哪都能解析；win32 去掉盘符前导斜杠。
-          - id: mcp-client-feishu
+          - id: mcp-client-lark
             name: '@deepseek-ai/dsh-mcp-client'
             config:
               transport: stdio
-              serverName: feishu
+              serverName: lark
               command: node
               args:
                 - !!js decodeURIComponent(new URL('node_modules/@local/dsh-lark-channel/node_modules/tsx/dist/cli.mjs', baseUrl).pathname).replace(/^\/([A-Za-z]:)/, '$1')
                 - !!js decodeURIComponent(new URL('node_modules/@local/dsh-lark-channel/vendor/dsh-lark-mcp/src/index.ts', baseUrl).pathname).replace(/^\/([A-Za-z]:)/, '$1')
               env:
-                LARK_APP_ID: !!js process.env.FEISHU_APP_ID
-                LARK_APP_SECRET: !!js process.env.FEISHU_APP_SECRET
+                LARK_APP_ID: !!js process.env.LARK_APP_ID
+                LARK_APP_SECRET: !!js process.env.LARK_APP_SECRET
                 LARK_TIMEZONE: Asia/Shanghai
-                LARK_OWNER_OPEN_ID: !!js (process.env.FEISHU_ALLOWED_OPEN_IDS || '').split(',')[0]
+                LARK_OWNER_OPEN_ID: !!js (process.env.LARK_ALLOWED_OPEN_IDS || '').split(',')[0]
               cwd: !!js decodeURIComponent(new URL('node_modules/@local/dsh-lark-channel/vendor/dsh-lark-mcp', baseUrl).pathname).replace(/^\/([A-Za-z]:)/, '$1')
               # OAuth 设备码流程会在工具调用里阻塞最多 10 分钟，留足余量。
               toolCallTimeoutMs: 660000
@@ -172,22 +172,22 @@
           - id: send-file
             name: '@local/dsh-lark-channel/send-file'
             config:
-              appId: !!js process.env.FEISHU_APP_ID
-              appSecret: !!js process.env.FEISHU_APP_SECRET
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
-              cwd: !!js (process.env.FEISHU_CWD || '')
+              appId: !!js process.env.LARK_APP_ID
+              appSecret: !!js process.env.LARK_APP_SECRET
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
+              cwd: !!js (process.env.LARK_CWD || '')
           # 主动发一条新消息（不引用消息）；同样只给 owner 私聊。
           - id: send-text
             name: '@local/dsh-lark-channel/send-text'
             config:
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
-              allowedChatIds: !!js (process.env.FEISHU_ALLOWED_CHAT_IDS || '').split(',')
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
+              allowedChatIds: !!js (process.env.LARK_ALLOWED_CHAT_IDS || '').split(',')
           # 定时任务：到点唤醒聊天当天会话，回复作为新消息发出。
           - id: schedule-tool
             name: '@local/dsh-lark-channel/schedule-tool'
             config:
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
-              allowedChatIds: !!js (process.env.FEISHU_ALLOWED_CHAT_IDS || '').split(',')
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
+              allowedChatIds: !!js (process.env.LARK_ALLOWED_CHAT_IDS || '').split(',')
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
             disabled: !!js process.platform === 'win32'
@@ -255,11 +255,11 @@
               - id: tool-workflow
                 name: '@deepseek-ai/dsh-tool-workflow'
 
-    # 顶层整理会话（feishu-root）专用：只注入全局记忆，可跨 chatId 操作。
-    - id: preset-feishu-curator
+    # 顶层整理会话（lark-root）专用：只注入全局记忆，可跨 chatId 操作。
+    - id: preset-lark-curator
       name: '@deepseek-ai/dsh-agent-preset'
       config:
-        id: feishu-curator
+        id: lark-curator
         name: 飞书记忆整理员
         description: 只整理记忆：无 shell、无文件读写、不对外发消息。
         order: 21
@@ -269,18 +269,18 @@
             config:
               prefix: |-
                 你是飞书机器人的记忆整理员。每次任务给你一批对话摘要，
-                你只负责用 feishu_memory 工具写入、合并、清理长期记忆，不做其他事。
+                你只负责用 lark_memory 工具写入、合并、清理长期记忆，不做其他事。
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
           - id: memory-context
             name: '@local/dsh-lark-channel/memory-context'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
           - id: memory-tool
             name: '@local/dsh-lark-channel/memory-tool'
             config:
-              memoryDir: !!js (process.env.FEISHU_MEMORY_DIR || '')
-              ownerChatId: !!js (process.env.FEISHU_OWNER_CHAT_ID || '')
+              memoryDir: !!js (process.env.LARK_MEMORY_DIR || '')
+              ownerChatId: !!js (process.env.LARK_OWNER_CHAT_ID || '')
           - id: compaction
             name: cordis:group
             group: true

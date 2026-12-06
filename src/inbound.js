@@ -278,7 +278,7 @@ export function createInbound({ client, log, attachments }) {
 
   /**
    * 引用消息：按 parent_id 走「获取指定消息的内容」单条读回，不用拉群历史的重权限
-   * （与旧 Claude Code 版 feishu_im_get_message 同一套做法）。引用里的图片也下载给模型看。
+   * （与旧 Claude Code 版 lark_im_get_message 同一套做法）。引用里的图片也下载给模型看。
    */
   async function prepareQuoted(quoteId) {
     try {

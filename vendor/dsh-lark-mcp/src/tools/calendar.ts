@@ -1,5 +1,5 @@
 /**
- * feishu_calendar_* MCP tools — ported from the personal plugin's calendar.ts.
+ * lark_calendar_* MCP tools — ported from the personal plugin's calendar.ts.
  * Uses direct Lark SDK calls instead of the plugin's ToolClient abstraction.
  */
 
@@ -270,7 +270,7 @@ export function registerCalendarTools(server: McpServer) {
 
   // ── create ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_calendar_create',
+    'lark_calendar_create',
     'Create a calendar event. Supports reminders and RRule recurrence.',
     {
       summary:     z.string().describe('Event title'),
@@ -313,7 +313,7 @@ export function registerCalendarTools(server: McpServer) {
 
   // ── list ───────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_calendar_list',
+    'lark_calendar_list',
     'List calendar events in a time range, optionally filtered by keyword. Default range: this week Mon – next week Sun (~14 days).',
     {
       start_time: z.string().optional().describe('"YYYY-MM-DD HH:MM" or ISO 8601'),
@@ -360,7 +360,7 @@ export function registerCalendarTools(server: McpServer) {
 
   // ── patch ──────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_calendar_patch',
+    'lark_calendar_patch',
     'Update a calendar event. Handles recurring instance materialisation automatically.',
     {
       event_id:    z.string().describe('Event ID to update'),
@@ -412,7 +412,7 @@ export function registerCalendarTools(server: McpServer) {
 
   // ── delete ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_calendar_delete',
+    'lark_calendar_delete',
     'Delete a calendar event. Handles recurring instance materialisation automatically.',
     {
       event_id: z.string().describe('Event ID to delete'),

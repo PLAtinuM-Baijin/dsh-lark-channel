@@ -169,9 +169,9 @@ export function apply(ctx, config) {
   }
 
   const PRESET_MODULE = '@deepseek-ai/dsh-agent-preset'
-  // 只管理本包 cordis.patch.yml 里声明的 preset（preset-feishu / -power / -curator），
+  // 只管理本包 cordis.patch.yml 里声明的 preset（preset-lark / -power / -curator），
   // profile 里的 standard、ptc、minimal 等不属于本插件，不出现在面板。
-  const PRESET_ENTRY_PREFIX = 'preset-feishu'
+  const PRESET_ENTRY_PREFIX = 'preset-lark'
 
   function configEditorService() {
     const editor = ctx.get('configEditor')

@@ -1,14 +1,14 @@
 /**
- * 定时任务工具 feishu_schedule。
+ * 定时任务工具 lark_schedule。
  *
- * 任务由 dsh-lark-channel 常驻插件持有（默认存在 ~/.dsh-feishu-schedules.json），
+ * 任务由 dsh-lark-channel 常驻插件持有（默认存在 ~/.dsh-lark-schedules.json），
  * 到点后唤醒目标聊天「当天」的 Session，模型这一轮的可见回复会作为新消息
- * 主动发到飞书。只有主人私聊的 feishu-power 会话可以创建/查看/取消。
+ * 主动发到飞书。只有主人私聊的 lark-power 会话可以创建/查看/取消。
  */
 import Schema from '@deepseek-ai/schemastery'
 import { getChannelRuntime } from './channel-runtime.js'
 
-export const name = 'feishu-schedule-tool'
+export const name = 'lark-schedule-tool'
 export const inject = ['tools']
 
 export const Config = Schema.object({
@@ -16,7 +16,7 @@ export const Config = Schema.object({
   allowedChatIds: Schema.array(Schema.string()).default([]).description('允许作为定时目标的群聊 chat_id'),
 })
 
-const CHAT_SESSION = /^feishu-(oc_[A-Za-z0-9]+)-\d{8}$/
+const CHAT_SESSION = /^lark-(oc_[A-Za-z0-9]+)-\d{8}$/
 
 const PARAMETERS = {
   type: 'object',
@@ -80,15 +80,15 @@ const OUTPUT_SCHEMA = {
 }
 
 export function apply(ctx, config) {
-  const ownerChatId = (config.ownerChatId ?? process.env.FEISHU_OWNER_CHAT_ID ?? '').trim()
+  const ownerChatId = (config.ownerChatId ?? process.env.LARK_OWNER_CHAT_ID ?? '').trim()
   const allowedChatIds = new Set(
-    (config.allowedChatIds ?? (process.env.FEISHU_ALLOWED_CHAT_IDS ?? '').split(','))
+    (config.allowedChatIds ?? (process.env.LARK_ALLOWED_CHAT_IDS ?? '').split(','))
       .map((id) => id.trim())
       .filter(Boolean),
   )
 
   ctx.tools.register({
-    name: 'feishu_schedule',
+    name: 'lark_schedule',
     description:
       '管理定时任务。到点时会唤醒目标聊天当天的会话，你的回复作为新消息主动发到飞书。create 需要 text 加时间三选一（after_seconds / at / daily）；list 查看；cancel 按 task_id 取消。只有主人私聊可用。',
     parameters: PARAMETERS,
@@ -104,15 +104,15 @@ export function apply(ctx, config) {
 
 async function execute(args, exec, options) {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) {
-    throw new Error('feishu_schedule: 参数必须是对象')
+    throw new Error('lark_schedule: 参数必须是对象')
   }
   const ownerChatId = ownerChatOf(exec, options.ownerChatId)
   const runtime = getChannelRuntime()
-  if (runtime === undefined) throw new Error('feishu_schedule: dsh-lark-channel 插件未加载，无法管理定时任务')
+  if (runtime === undefined) throw new Error('lark_schedule: dsh-lark-channel 插件未加载，无法管理定时任务')
 
   if (args.action === 'create') {
     const text = typeof args.text === 'string' ? args.text.trim() : ''
-    if (text === '') throw new Error('feishu_schedule: create 需要 text（到点交给模型的任务内容）')
+    if (text === '') throw new Error('lark_schedule: create 需要 text（到点交给模型的任务内容）')
     const timing = {}
     if (args.after_seconds !== undefined) timing.afterSeconds = args.after_seconds
     if (args.at !== undefined) timing.at = args.at
@@ -140,21 +140,21 @@ async function execute(args, exec, options) {
 
   if (args.action === 'cancel') {
     const id = typeof args.task_id === 'string' ? args.task_id.trim() : ''
-    if (id === '') throw new Error('feishu_schedule: cancel 需要 task_id')
+    if (id === '') throw new Error('lark_schedule: cancel 需要 task_id')
     const task = await runtime.cancelTask(id)
     if (task === undefined) return { ok: false, message: `没有找到定时任务 ${id}。`, tasks: [] }
     return { ok: true, message: `已取消定时任务 ${id}。`, tasks: [pickTask(task)] }
   }
 
-  throw new Error('feishu_schedule: action 只能是 create / list / cancel')
+  throw new Error('lark_schedule: action 只能是 create / list / cancel')
 }
 
 function ownerChatOf(exec, ownerChatId) {
-  if (ownerChatId === '') throw new Error('feishu_schedule: 没有配置 FEISHU_OWNER_CHAT_ID，拒绝管理定时任务')
+  if (ownerChatId === '') throw new Error('lark_schedule: 没有配置 LARK_OWNER_CHAT_ID，拒绝管理定时任务')
   const sessionId = exec.agent?.session?.id
   const match = typeof sessionId === 'string' ? CHAT_SESSION.exec(sessionId) : null
-  if (match === null) throw new Error('feishu_schedule: 当前会话不是飞书聊天会话，不能管理定时任务')
-  if (match[1] !== ownerChatId) throw new Error('feishu_schedule: 只有主人私聊可以管理定时任务')
+  if (match === null) throw new Error('lark_schedule: 当前会话不是飞书聊天会话，不能管理定时任务')
+  if (match[1] !== ownerChatId) throw new Error('lark_schedule: 只有主人私聊可以管理定时任务')
   return match[1]
 }
 
@@ -162,7 +162,7 @@ function targetChat(raw, ownerChatId, options) {
   const value = typeof raw === 'string' ? raw.trim() : ''
   if (value === '') return ownerChatId
   if (value === ownerChatId || options.allowedChatIds.has(value)) return value
-  throw new Error(`feishu_schedule: chat_id ${value} 不是主人私聊或白名单群聊，拒绝`)
+  throw new Error(`lark_schedule: chat_id ${value} 不是主人私聊或白名单群聊，拒绝`)
 }
 
 /** 输出 schema 是 additionalProperties:false；只回工具声明过的字段。 */

@@ -1,5 +1,5 @@
 /**
- * Lark/Feishu MCP Server — dsh 精简版
+ * Lark MCP Server — dsh 精简版
  *
  * 与 CC 版的区别：不做 WS 收消息、watch 轮询、定时任务、交互卡片回调和主动
  * 发消息 —— 收消息和回复由 dsh 的 dsh-lark-channel 负责。这里只提供文档、日历、

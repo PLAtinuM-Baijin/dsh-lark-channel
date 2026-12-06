@@ -1,5 +1,5 @@
 /**
- * 发送方式工具 feishu_reply_mode。
+ * 发送方式工具 lark_reply_mode。
  *
  * 默认发送方式是直接发新消息；模型只在确实需要指明在回应哪一句时，
  * 在开始输出正文前调用它改成引用：
@@ -12,12 +12,12 @@
 import Schema from '@deepseek-ai/schemastery'
 import { getChannelRuntime } from './channel-runtime.js'
 
-export const name = 'feishu-reply-tool'
+export const name = 'lark-reply-tool'
 export const inject = ['tools']
 
 export const Config = Schema.object({})
 
-const CHAT_SESSION = /^feishu-(oc_[A-Za-z0-9]+)-\d{8}$/
+const CHAT_SESSION = /^lark-(oc_[A-Za-z0-9]+)-\d{8}$/
 
 const PARAMETERS = {
   type: 'object',
@@ -50,7 +50,7 @@ const OUTPUT_SCHEMA = {
 
 export function apply(ctx) {
   ctx.tools.register({
-    name: 'feishu_reply_mode',
+    name: 'lark_reply_mode',
     description:
       '选择这一轮回复的发送方式（不会立刻发消息）。默认直接发新消息；只有确实需要指明在回应哪一句时才用 reply 引用（缺省引用本轮触发消息，也可用 message_id 引用「最近聊天记录」里的某条）。在开始输出正文前调用。',
     parameters: PARAMETERS,
@@ -66,19 +66,19 @@ export function apply(ctx) {
 
 async function execute(args, exec) {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) {
-    throw new Error('feishu_reply_mode: 参数必须是对象')
+    throw new Error('lark_reply_mode: 参数必须是对象')
   }
   const mode = args.mode
-  if (mode !== 'direct' && mode !== 'reply') throw new Error('feishu_reply_mode: mode 必须是 direct 或 reply')
+  if (mode !== 'direct' && mode !== 'reply') throw new Error('lark_reply_mode: mode 必须是 direct 或 reply')
   const messageId = typeof args.message_id === 'string' ? args.message_id.trim() : ''
-  if (messageId !== '' && mode !== 'reply') throw new Error('feishu_reply_mode: message_id 只在 mode=reply 时使用')
+  if (messageId !== '' && mode !== 'reply') throw new Error('lark_reply_mode: message_id 只在 mode=reply 时使用')
 
   const sessionId = exec.agent?.session?.id
   if (typeof sessionId !== 'string' || CHAT_SESSION.exec(sessionId) === null) {
-    throw new Error('feishu_reply_mode: 当前会话不是飞书聊天会话，不能选择发送方式')
+    throw new Error('lark_reply_mode: 当前会话不是飞书聊天会话，不能选择发送方式')
   }
   const runtime = getChannelRuntime()
-  if (runtime === undefined) throw new Error('feishu_reply_mode: dsh-lark-channel 插件未加载，发送方式不可用')
+  if (runtime === undefined) throw new Error('lark_reply_mode: dsh-lark-channel 插件未加载，发送方式不可用')
 
   const result = await runtime.setDelivery({ sessionId, mode, messageId })
   if (result.replyTo !== undefined) {

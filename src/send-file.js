@@ -1,8 +1,8 @@
 /**
- * 出站媒体工具 feishu_send_file。
+ * 出站媒体工具 lark_send_file。
  *
- * 只挂在 feishu-power preset，并且调用方 Session 必须是
- * feishu-<ownerChatId>-<YYYYMMDD>：群聊、其他人的私聊、记忆整理会话一律拒绝。
+ * 只挂在 lark-power preset，并且调用方 Session 必须是
+ * lark-<ownerChatId>-<YYYYMMDD>：群聊、其他人的私聊、记忆整理会话一律拒绝。
  *
  * 图片（≤10MB）走 im.image.create 上传，以 image 消息发出；
  * 其余文件（≤30MB）走 im.file.create，以 file 消息发出。
@@ -15,17 +15,17 @@ import { basename, isAbsolute, join, resolve } from 'node:path'
 import * as Lark from '@larksuiteoapi/node-sdk'
 import Schema from '@deepseek-ai/schemastery'
 
-export const name = 'feishu-send-file'
+export const name = 'lark-send-file'
 export const inject = ['tools']
 
 export const Config = Schema.object({
-  appId: Schema.string().description('飞书自建应用 App ID；缺省用 FEISHU_APP_ID'),
-  appSecret: Schema.string().description('飞书自建应用 App Secret；缺省用 FEISHU_APP_SECRET'),
+  appId: Schema.string().description('飞书自建应用 App ID；缺省用 LARK_APP_ID'),
+  appSecret: Schema.string().description('飞书自建应用 App Secret；缺省用 LARK_APP_SECRET'),
   ownerChatId: Schema.string().description('owner 私聊的 chat_id；只有这个会话可以发文件'),
-  cwd: Schema.string().description('相对路径的解析基准；缺省用 FEISHU_CWD'),
+  cwd: Schema.string().description('相对路径的解析基准；缺省用 LARK_CWD'),
 })
 
-const CHAT_SESSION = /^feishu-(oc_[A-Za-z0-9]+)-\d{8}$/
+const CHAT_SESSION = /^lark-(oc_[A-Za-z0-9]+)-\d{8}$/
 /** 飞书图片消息上限 10MB；支持 JPEG/PNG/WEBP/GIF/TIFF/BMP/ICO。 */
 const IMAGE_UPLOAD_LIMIT = 10 * 1024 * 1024
 /** 飞书文件消息上限 30MB。 */
@@ -37,7 +37,7 @@ const PARAMETERS = {
   properties: {
     path: {
       type: 'string',
-      description: '服务器上的文件路径；优先绝对路径，~ 开头也可，相对路径按 FEISHU_CWD 解析。',
+      description: '服务器上的文件路径；优先绝对路径，~ 开头也可，相对路径按 LARK_CWD 解析。',
     },
     name: {
       type: 'string',
@@ -66,17 +66,17 @@ const OUTPUT_SCHEMA = {
 }
 
 export function apply(ctx, config) {
-  const appId = (config.appId ?? process.env.FEISHU_APP_ID ?? '').trim()
-  const appSecret = (config.appSecret ?? process.env.FEISHU_APP_SECRET ?? '').trim()
-  const ownerChatId = (config.ownerChatId ?? process.env.FEISHU_OWNER_CHAT_ID ?? '').trim()
-  const cwd = (config.cwd ?? process.env.FEISHU_CWD ?? '').trim()
+  const appId = (config.appId ?? process.env.LARK_APP_ID ?? '').trim()
+  const appSecret = (config.appSecret ?? process.env.LARK_APP_SECRET ?? '').trim()
+  const ownerChatId = (config.ownerChatId ?? process.env.LARK_OWNER_CHAT_ID ?? '').trim()
+  const cwd = (config.cwd ?? process.env.LARK_CWD ?? '').trim()
   const client = appId === '' || appSecret === '' ? undefined : new Lark.Client({ appId, appSecret })
   if (client === undefined) {
-    console.warn('feishu-send-file: 缺少 FEISHU_APP_ID / FEISHU_APP_SECRET，feishu_send_file 会拒绝执行')
+    console.warn('lark-send-file: 缺少 LARK_APP_ID / LARK_APP_SECRET，lark_send_file 会拒绝执行')
   }
 
   ctx.tools.register({
-    name: 'feishu_send_file',
+    name: 'lark_send_file',
     description:
       '把服务器上的一个文件或图片发送到当前飞书私聊。只有主人私聊可用；图片≤10MB 直接显示，其他文件≤30MB 作为文件消息，均不支持空文件。',
     parameters: PARAMETERS,
@@ -91,18 +91,18 @@ export function apply(ctx, config) {
 }
 
 async function execute(args, exec, options) {
-  if (args === null || typeof args !== 'object' || Array.isArray(args)) throw new Error('feishu_send_file: 参数必须是对象')
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) throw new Error('lark_send_file: 参数必须是对象')
   const rawPath = typeof args.path === 'string' ? args.path.trim() : ''
-  if (rawPath === '') throw new Error('feishu_send_file: 需要 path（服务器上的文件路径）')
-  if (options.client === undefined) throw new Error('feishu_send_file: 插件缺少 FEISHU_APP_ID / FEISHU_APP_SECRET，无法发送')
+  if (rawPath === '') throw new Error('lark_send_file: 需要 path（服务器上的文件路径）')
+  if (options.client === undefined) throw new Error('lark_send_file: 插件缺少 LARK_APP_ID / LARK_APP_SECRET，无法发送')
 
   const chatId = ownerChatOf(exec, options.ownerChatId)
   const path = resolvePath(rawPath, options.cwd)
   const stat = await statFile(path)
-  if (!stat.isFile()) throw new Error(`feishu_send_file: ${path} 不是普通文件`)
-  if (stat.size === 0) throw new Error('feishu_send_file: 飞书不接受空文件')
+  if (!stat.isFile()) throw new Error(`lark_send_file: ${path} 不是普通文件`)
+  if (stat.size === 0) throw new Error('lark_send_file: 飞书不接受空文件')
   if (stat.size > FILE_UPLOAD_LIMIT) {
-    throw new Error(`feishu_send_file: 文件 ${stat.size} 字节，超过飞书 30MB 上限`)
+    throw new Error(`lark_send_file: 文件 ${stat.size} 字节，超过飞书 30MB 上限`)
   }
 
   const shownName = displayName(args.name, basename(path))
@@ -121,23 +121,23 @@ async function execute(args, exec, options) {
     }
     if (imageKey !== undefined) {
       const messageId = await sendMessage(options.client, chatId, 'image', { image_key: imageKey })
-      console.info(`feishu-send-file: sent image size=${stat.size} chat=${chatId}`)
+      console.info(`lark-send-file: sent image size=${stat.size} chat=${chatId}`)
       return success('image', shownName, stat.size, chatId, messageId, imageKey, note)
     }
   }
 
   const fileKey = await uploadFile(options.client, path, shownName)
   const messageId = await sendMessage(options.client, chatId, 'file', { file_key: fileKey })
-  console.info(`feishu-send-file: sent file size=${stat.size} chat=${chatId}`)
+  console.info(`lark-send-file: sent file size=${stat.size} chat=${chatId}`)
   return success('file', shownName, stat.size, chatId, messageId, fileKey, note)
 }
 
 function ownerChatOf(exec, ownerChatId) {
-  if (ownerChatId === '') throw new Error('feishu_send_file: 没有配置 FEISHU_OWNER_CHAT_ID，拒绝发送')
+  if (ownerChatId === '') throw new Error('lark_send_file: 没有配置 LARK_OWNER_CHAT_ID，拒绝发送')
   const sessionId = exec.agent?.session?.id
   const match = typeof sessionId === 'string' ? CHAT_SESSION.exec(sessionId) : null
-  if (match === null) throw new Error('feishu_send_file: 当前会话不是飞书聊天会话，不能发送文件')
-  if (match[1] !== ownerChatId) throw new Error('feishu_send_file: 只有主人私聊可以发送文件')
+  if (match === null) throw new Error('lark_send_file: 当前会话不是飞书聊天会话，不能发送文件')
+  if (match[1] !== ownerChatId) throw new Error('lark_send_file: 只有主人私聊可以发送文件')
   return match[1]
 }
 
@@ -145,7 +145,7 @@ function resolvePath(rawPath, cwd) {
   const expanded = expandHome(rawPath)
   if (isAbsolute(expanded)) return expanded
   if (cwd !== '') return resolve(cwd, expanded)
-  throw new Error('feishu_send_file: 请使用绝对路径（插件没有配置相对路径基准）')
+  throw new Error('lark_send_file: 请使用绝对路径（插件没有配置相对路径基准）')
 }
 
 function expandHome(path) {
@@ -158,7 +158,7 @@ async function statFile(path) {
   try {
     return await fsp.stat(path)
   } catch (error) {
-    throw new Error(`feishu_send_file: 读不到 ${path}（${error?.code ?? String(error)}）`)
+    throw new Error(`lark_send_file: 读不到 ${path}（${error?.code ?? String(error)}）`)
   }
 }
 

@@ -28,7 +28,7 @@ function deferred() {
 function makeMirror(sent, overrides = {}) {
   return createWebMirror({
     config: {
-      syncWebToFeishu: { get: () => true },
+      syncWebToLark: { get: () => true },
       ownerChatId: 'oc_owner',
       ...overrides.config,
     },
@@ -64,9 +64,9 @@ test('onClaimed：channel 自己的消息不镜像，网页消息加前缀', asy
   idle.resolve()
 })
 
-test('syncWebToFeishu 关闭时不镜像', async () => {
+test('syncWebToLark 关闭时不镜像', async () => {
   const sent = []
-  const mirror = makeMirror(sent, { config: { syncWebToFeishu: { get: () => false } } })
+  const mirror = makeMirror(sent, { config: { syncWebToLark: { get: () => false } } })
   const agent = { whenIdle: () => Promise.resolve() }
   const state = { sessionId: 's', chatId: 'oc_owner', chatType: 'p2p', driving: false, delivered: new Set(), agent }
 

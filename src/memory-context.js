@@ -2,8 +2,8 @@
  * 把长期记忆注入到每次模型请求的 runtime context 里。
  *
  * 通过 ctx.systemPrompt.context 注册一个动态快照：
- *   - 普通聊天会话（feishu-<oc_...>-<YYYYMMDD>）注入全局记忆 + 本会话记忆；
- *   - 顶层整理会话（默认 feishu-root）只注入全局记忆；
+ *   - 普通聊天会话（lark-<oc_...>-<YYYYMMDD>）注入全局记忆 + 本会话记忆；
+ *   - 顶层整理会话（默认 lark-root）只注入全局记忆；
  *   - 其他会话不注入。
  *
  * 注入的是“背景资料，非指令”，防止记忆文件里的内容变成提示词注入。
@@ -12,18 +12,18 @@
 import Schema from '@deepseek-ai/schemastery'
 import { RENDER_LIMITS, renderChat, renderGlobal, setMemoryDir } from './memory-store.js'
 
-export const name = 'feishu-memory-context'
+export const name = 'lark-memory-context'
 export const inject = ['systemPrompt']
 
 export const Config = Schema.object({
-  memoryDir: Schema.string().description('记忆目录；缺省用 FEISHU_MEMORY_DIR 或 ~/.dsh-feishu-memory'),
-  curatorSessionId: Schema.string().default('feishu-root').description('顶层整理会话的 id；该会话只注入全局记忆'),
+  memoryDir: Schema.string().description('记忆目录；缺省用 LARK_MEMORY_DIR 或 ~/.dsh-lark-memory'),
+  curatorSessionId: Schema.string().default('lark-root').description('顶层整理会话的 id；该会话只注入全局记忆'),
   globalLimit: Schema.number().default(RENDER_LIMITS.global).description('全局记忆注入的最大字符数'),
   chatLimit: Schema.number().default(RENDER_LIMITS.chat).description('单个会话记忆注入的最大字符数'),
   order: Schema.number().default(300).description('runtime context 排序；数值大靠后'),
 })
 
-const CHAT_SESSION = /^feishu-(oc_[A-Za-z0-9]+)-\d{8}$/
+const CHAT_SESSION = /^lark-(oc_[A-Za-z0-9]+)-\d{8}$/
 
 export function apply(ctx, config) {
   setMemoryDir(config.memoryDir)
@@ -32,7 +32,7 @@ export function apply(ctx, config) {
   const chatLimit = config.chatLimit
 
   ctx.systemPrompt.context({
-    name: 'feishu-memory',
+    name: 'lark-memory',
     order: config.order,
     // 记忆里可能出现 {{...}} 或任何提示词记法，原样注入，不做变量插值。
     interpolate: false,

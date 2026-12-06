@@ -1,5 +1,5 @@
 /**
- * 飞书长期记忆工具 feishu_memory。
+ * 飞书长期记忆工具 lark_memory。
  *
  * 直接注册一个普通工具定义对象（name/description/parameters/output/execute），
  * 结构与 @deepseek-ai/dsh-tools 的 defineTool 输出一致；这样 bundle 不必再依赖
@@ -7,8 +7,8 @@
  *
  * 作用域守卫是硬约束，不依赖提示词：
  *   - 普通聊天会话：只能读写自己的 chat 记忆，section 只能是 facts；
- *   - owner 私聊（FEISHU_OWNER_CHAT_ID）：额外可以写全局记忆；
- *   - 顶层整理会话（默认 feishu-root）：可以操作任意合法 chatId 和全局记忆。
+ *   - owner 私聊（LARK_OWNER_CHAT_ID）：额外可以写全局记忆；
+ *   - 顶层整理会话（默认 lark-root）：可以操作任意合法 chatId 和全局记忆。
  */
 import Schema from '@deepseek-ai/schemastery'
 import {
@@ -24,16 +24,16 @@ import {
   setMemoryDir,
 } from './memory-store.js'
 
-export const name = 'feishu-memory-tool'
+export const name = 'lark-memory-tool'
 export const inject = ['tools']
 
 export const Config = Schema.object({
-  memoryDir: Schema.string().description('记忆目录；缺省用 FEISHU_MEMORY_DIR 或 ~/.dsh-feishu-memory'),
+  memoryDir: Schema.string().description('记忆目录；缺省用 LARK_MEMORY_DIR 或 ~/.dsh-lark-memory'),
   ownerChatId: Schema.string().description('owner 私聊的 chat_id；只有这个会话可以写全局记忆'),
-  curatorSessionId: Schema.string().default('feishu-root').description('顶层整理会话的 id'),
+  curatorSessionId: Schema.string().default('lark-root').description('顶层整理会话的 id'),
 })
 
-const CHAT_SESSION = /^feishu-(oc_[A-Za-z0-9]+)-\d{8}$/
+const CHAT_SESSION = /^lark-(oc_[A-Za-z0-9]+)-\d{8}$/
 
 const PARAMETERS = {
   type: 'object',
@@ -85,11 +85,11 @@ const OUTPUT_SCHEMA = {
 
 export function apply(ctx, config) {
   setMemoryDir(config.memoryDir)
-  const ownerChatId = (config.ownerChatId ?? process.env.FEISHU_OWNER_CHAT_ID ?? '').trim()
+  const ownerChatId = (config.ownerChatId ?? process.env.LARK_OWNER_CHAT_ID ?? '').trim()
   const curatorSessionId = config.curatorSessionId
 
   ctx.tools.register({
-    name: 'feishu_memory',
+    name: 'lark_memory',
     description:
       '管理飞书机器人的长期记忆。用户明确要求记住、透露稳定画像或长期约定时使用；不要记录临时信息和聊天流水。',
     parameters: PARAMETERS,
@@ -104,19 +104,19 @@ export function apply(ctx, config) {
 }
 
 async function execute(args, exec, options) {
-  if (args === null || typeof args !== 'object' || Array.isArray(args)) throw new Error('feishu_memory: 参数必须是对象')
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) throw new Error('lark_memory: 参数必须是对象')
   const action = args.action
   if (action !== 'remember' && action !== 'forget' && action !== 'list') {
-    throw new Error('feishu_memory: action 必须是 remember / forget / list')
+    throw new Error('lark_memory: action 必须是 remember / forget / list')
   }
   const scope = args.scope ?? 'chat'
-  if (scope !== 'chat' && scope !== 'global') throw new Error('feishu_memory: scope 必须是 chat 或 global')
+  if (scope !== 'chat' && scope !== 'global') throw new Error('lark_memory: scope 必须是 chat 或 global')
   const sectionExplicit = args.section !== undefined
   const section = args.section ?? 'facts'
-  if (!isValidSection(section)) throw new Error('feishu_memory: section 必须是 facts / user / persona')
+  if (!isValidSection(section)) throw new Error('lark_memory: section 必须是 facts / user / persona')
 
   const agent = exec.agent
-  if (agent === undefined) throw new Error('feishu_memory: 没有调用方会话，记忆功能不可用')
+  if (agent === undefined) throw new Error('lark_memory: 没有调用方会话，记忆功能不可用')
   const caller = resolveCaller(agent.session.id, options.curatorSessionId)
 
   if (action === 'list') {
@@ -124,7 +124,7 @@ async function execute(args, exec, options) {
   }
 
   if (typeof args.text !== 'string' || args.text.trim() === '') {
-    throw new Error('feishu_memory: remember/forget 需要非空的 text')
+    throw new Error('lark_memory: remember/forget 需要非空的 text')
   }
 
   if (scope === 'global') {
@@ -137,7 +137,7 @@ async function execute(args, exec, options) {
   }
 
   const targetChatId = chatTarget(caller, args.chatId)
-  if (section !== 'facts') throw new Error('feishu_memory: chat 记忆只支持 facts')
+  if (section !== 'facts') throw new Error('lark_memory: chat 记忆只支持 facts')
   const result =
     action === 'remember'
       ? await remember({ scope: 'chat', chatId: targetChatId, section: 'facts', text: args.text })
@@ -168,13 +168,13 @@ function finishWrite(action, scope, chatId, section, result) {
 
 function listAction({ scope, section, sectionExplicit, chatId, caller }) {
   if (scope === 'global') {
-    if (caller.kind === 'unknown') throw new Error('feishu_memory: 无法识别当前会话，记忆功能不可用')
+    if (caller.kind === 'unknown') throw new Error('lark_memory: 无法识别当前会话，记忆功能不可用')
     const entries = listGlobal(sectionExplicit ? section : undefined)
     return listResult('global', undefined, entries, renderGlobal().length, RENDER_LIMITS.global)
   }
 
   const targetChatId = chatTarget(caller, chatId)
-  if (section !== 'facts') throw new Error('feishu_memory: chat 记忆只支持 facts')
+  if (section !== 'facts') throw new Error('lark_memory: chat 记忆只支持 facts')
   const entries = listChat(targetChatId, 'facts')
   return listResult('chat', targetChatId, entries, renderChat(targetChatId).length, RENDER_LIMITS.chat)
 }
@@ -203,22 +203,22 @@ function resolveCaller(sessionId, curatorSessionId) {
 function chatTarget(caller, requestedChatId) {
   const requested = typeof requestedChatId === 'string' ? requestedChatId.trim() : ''
   if (caller.kind === 'curator') {
-    if (!isValidChatId(requested)) throw new Error('feishu_memory: 整理会话操作 chat 记忆时必须提供合法的 chatId')
+    if (!isValidChatId(requested)) throw new Error('lark_memory: 整理会话操作 chat 记忆时必须提供合法的 chatId')
     return requested
   }
   if (caller.kind === 'chat') {
     if (requested !== '' && requested !== caller.chatId) {
-      throw new Error('feishu_memory: 当前会话只能操作自己的 chat 记忆')
+      throw new Error('lark_memory: 当前会话只能操作自己的 chat 记忆')
     }
     return caller.chatId
   }
-  throw new Error('feishu_memory: 无法识别当前会话，记忆功能不可用')
+  throw new Error('lark_memory: 无法识别当前会话，记忆功能不可用')
 }
 
 function assertGlobalWrite(caller, ownerChatId) {
   if (caller.kind === 'curator') return
   if (caller.kind === 'chat' && ownerChatId !== '' && caller.chatId === ownerChatId) return
-  throw new Error('feishu_memory: 只有 owner 私聊或记忆整理会话可以写全局记忆')
+  throw new Error('lark_memory: 只有 owner 私聊或记忆整理会话可以写全局记忆')
 }
 
 function renderResult(_args, value) {

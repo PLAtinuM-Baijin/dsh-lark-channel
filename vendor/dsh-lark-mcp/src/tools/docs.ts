@@ -1,5 +1,5 @@
 /**
- * feishu_doc_* MCP tools — create, fetch, update documents, search docs/wiki.
+ * lark_doc_* MCP tools — create, fetch, update documents, search docs/wiki.
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -278,7 +278,7 @@ async function createNestedBlocks(
 export function registerDocTools(server: McpServer) {
   // ── search ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_search',
+    'lark_doc_search',
     'Search documents and wiki pages by keyword.',
     {
       query:     z.string().describe('Search keyword'),
@@ -327,11 +327,11 @@ export function registerDocTools(server: McpServer) {
 
   // ── fetch ──────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_fetch',
+    'lark_doc_fetch',
     [
       'Fetch the content of a Lark document.',
       'Returns plain text content plus a structured block list with block_id, type, and text for each block.',
-      'Use the block_id values with feishu_doc_patch / feishu_doc_delete.',
+      'Use the block_id values with lark_doc_patch / lark_doc_delete.',
     ].join('\n'),
     {
       document_id: z.string().describe('Document token/ID (from URL or search results)'),
@@ -369,15 +369,15 @@ export function registerDocTools(server: McpServer) {
 
   // ── patch block ────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_patch',
+    'lark_doc_patch',
     [
       'Update the text content of an existing block in a Lark document.',
-      'Use feishu_doc_fetch to get block_ids first.',
-      'Supports the same text formatting options as feishu_doc_append (bold, italic, inline_code, done).',
+      'Use lark_doc_fetch to get block_ids first.',
+      'Supports the same text formatting options as lark_doc_append (bold, italic, inline_code, done).',
     ].join('\n'),
     {
       document_id: z.string().describe('Document token/ID'),
-      block_id:    z.string().describe('Block ID to update (from feishu_doc_fetch blocks list)'),
+      block_id:    z.string().describe('Block ID to update (from lark_doc_fetch blocks list)'),
       text:        z.string().describe('New text content'),
       bold:        z.boolean().optional(),
       italic:      z.boolean().optional(),
@@ -414,14 +414,14 @@ export function registerDocTools(server: McpServer) {
 
   // ── delete block ───────────────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_delete',
+    'lark_doc_delete',
     [
       'Delete a block from a Lark document by its block_id.',
-      'Use feishu_doc_fetch to get block_ids first.',
+      'Use lark_doc_fetch to get block_ids first.',
     ].join('\n'),
     {
       document_id: z.string().describe('Document token/ID'),
-      block_id:    z.string().describe('Block ID to delete (from feishu_doc_fetch blocks list)'),
+      block_id:    z.string().describe('Block ID to delete (from lark_doc_fetch blocks list)'),
     },
     async ({ document_id, block_id }) => withModuleAuth('docs', async () => {
       const client = getLarkClient();
@@ -453,7 +453,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── create ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_create',
+    'lark_doc_create',
     'Create a new Lark document with optional title and initial content.',
     {
       title:       z.string().default('Untitled').optional(),
@@ -472,10 +472,10 @@ export function registerDocTools(server: McpServer) {
 
   // ── delete file (Drive API) ────────────────────────────────────────────────
   server.tool(
-    'feishu_doc_delete_file',
+    'lark_doc_delete_file',
     [
       'Permanently delete a document or file from Drive (requires space:document:delete scope).',
-      'Use the document_id / file token from feishu_doc_create or feishu_doc_search.',
+      'Use the document_id / file token from lark_doc_create or lark_doc_search.',
       'type: "docx" for Lark documents (default), "file" for uploaded files, "sheet" for spreadsheets, "bitable" for Bitable apps.',
       'WARNING: This is irreversible. Always confirm with the user before calling.',
     ].join('\n'),
@@ -508,7 +508,7 @@ export function registerDocTools(server: McpServer) {
   };
 
   server.tool(
-    'feishu_doc_append',
+    'lark_doc_append',
     [
       'Append a block to an existing Lark document.',
       '',
@@ -913,7 +913,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki add member ────────────────────────────────────────────────────────
   server.tool(
-    'feishu_wiki_add_member',
+    'lark_wiki_add_member',
     [
       'Add a member or admin to a Wiki knowledge space.',
       'Requires user OAuth with wiki:member:create or wiki:wiki scope.',
@@ -958,7 +958,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki list spaces ───────────────────────────────────────────────────────
   server.tool(
-    'feishu_wiki_list_spaces',
+    'lark_wiki_list_spaces',
     [
       'Get list of wiki spaces that the authorized user has access to.',
       'Requires user OAuth with wiki:space:retrieve or wiki:wiki scope.',
@@ -1003,7 +1003,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki get space info ───────────────────────────────────────────────────
   server.tool(
-    'feishu_wiki_get_space_user',
+    'lark_wiki_get_space_user',
     [
       'Get detailed information about a specific wiki space by space_id.',
       'Requires user OAuth with wiki:space:read or wiki:wiki scope.',
@@ -1043,7 +1043,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki get space info (tenant token) ─────────────────────────────────────
   server.tool(
-    'feishu_wiki_get_space_tenant',
+    'lark_wiki_get_space_tenant',
     [
       'Get detailed information about a specific wiki space by space_id.',
       'Uses tenant_access_token (app-level auth) - no user OAuth required.',
@@ -1086,12 +1086,12 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki create space ──────────────────────────────────────────────────────
   server.tool(
-    'feishu_wiki_create_space',
+    'lark_wiki_create_space',
     [
       'Create a new wiki knowledge space.',
       'Requires user OAuth with wiki:space:write_only or wiki:wiki scope.',
       'NOTE: This API does NOT support tenant access token - only user_access_token.',
-      'IMPORTANT: After creating a space, immediately call feishu_wiki_add_member to add your bot/app as an admin. This is required for tenant token operations to work on the new space. Use feishu_people_search to find your bot/app open_id first.',
+      'IMPORTANT: After creating a space, immediately call lark_wiki_add_member to add your bot/app as an admin. This is required for tenant token operations to work on the new space. Use lark_people_search to find your bot/app open_id first.',
     ].join('\n'),
     {
       name: z.string().describe('Knowledge space name'),
@@ -1128,7 +1128,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki list members (user token) ─────────────────────────────────────────
   server.tool(
-    'feishu_wiki_list_members_user',
+    'lark_wiki_list_members_user',
     [
       'Get list of members and admins of a wiki knowledge space.',
       'Requires user OAuth with wiki:member:retrieve or wiki:wiki scope.',
@@ -1173,7 +1173,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki list members (tenant token) ───────────────────────────────────────
   server.tool(
-    'feishu_wiki_list_members_tenant',
+    'lark_wiki_list_members_tenant',
     [
       'Get list of members and admins of a wiki knowledge space.',
       'Uses tenant_access_token (app-level auth) - no user OAuth required.',
@@ -1220,7 +1220,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki create node (tenant token) ──────────────────────────────────────
   server.tool(
-    'feishu_wiki_create_node_tenant',
+    'lark_wiki_create_node_tenant',
     [
       'Create a node in a Wiki knowledge space.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1279,7 +1279,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki get node info (tenant token) ────────────────────────────────────
   server.tool(
-    'feishu_wiki_get_node_tenant',
+    'lark_wiki_get_node_tenant',
     [
       'Get detailed information about a wiki node.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1330,7 +1330,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki list child nodes (tenant token) ─────────────────────────────────
   server.tool(
-    'feishu_wiki_list_nodes_tenant',
+    'lark_wiki_list_nodes_tenant',
     [
       'List child nodes of a wiki space or parent node.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1385,7 +1385,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki move node (tenant token) ───────────────────────────────────────
   server.tool(
-    'feishu_wiki_move_node_tenant',
+    'lark_wiki_move_node_tenant',
     [
       'Move a wiki node to a new location within the same space or across spaces.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1438,7 +1438,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki update node title (tenant token) ──────────────────────────────
   server.tool(
-    'feishu_wiki_update_title_tenant',
+    'lark_wiki_update_title_tenant',
     [
       'Update the title of a wiki node.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1474,7 +1474,7 @@ export function registerDocTools(server: McpServer) {
 
   // ── wiki copy node (tenant token) ───────────────────────────────────────
   server.tool(
-    'feishu_wiki_copy_node_tenant',
+    'lark_wiki_copy_node_tenant',
     [
       'Create a copy of a wiki node at a specified location.',
       'Uses tenant_access_token - no user OAuth required.',
@@ -1534,9 +1534,9 @@ export function registerCommentTools(server: McpServer) {
   const { LARK_APP_ID: appId, LARK_APP_SECRET: appSecret } = process.env;
   if (!appId || !appSecret) return;
 
-  // 1. feishu_doc_comment_list - 获取云文档所有评论
+  // 1. lark_doc_comment_list - 获取云文档所有评论
   server.tool(
-    'feishu_doc_comment_list',
+    'lark_doc_comment_list',
     [
       'Get all comments from a document.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1570,9 +1570,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 2. feishu_doc_comment_get_replies - 获取回复信息
+  // 2. lark_doc_comment_get_replies - 获取回复信息
   server.tool(
-    'feishu_doc_comment_get_replies',
+    'lark_doc_comment_get_replies',
     [
       'Get replies for a specific comment.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1601,9 +1601,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 3. feishu_doc_comment_add_reply - 添加回复
+  // 3. lark_doc_comment_add_reply - 添加回复
   server.tool(
-    'feishu_doc_comment_add_reply',
+    'lark_doc_comment_add_reply',
     [
       'Add a reply to a comment.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1634,9 +1634,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 4. feishu_doc_comment_update_reply - 更新回复的内容
+  // 4. lark_doc_comment_update_reply - 更新回复的内容
   server.tool(
-    'feishu_doc_comment_update_reply',
+    'lark_doc_comment_update_reply',
     [
       'Update reply content.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1664,9 +1664,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 5. feishu_doc_comment_delete_reply - 删除回复
+  // 5. lark_doc_comment_delete_reply - 删除回复
   server.tool(
-    'feishu_doc_comment_delete_reply',
+    'lark_doc_comment_delete_reply',
     [
       'Delete a reply.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1685,9 +1685,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 6. feishu_doc_comment_resolve - 解决/恢复评论
+  // 6. lark_doc_comment_resolve - 解决/恢复评论
   server.tool(
-    'feishu_doc_comment_resolve',
+    'lark_doc_comment_resolve',
     [
       'Resolve or unresolve a comment.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1708,9 +1708,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 7. feishu_doc_comment_reaction - 添加/取消表情回应
+  // 7. lark_doc_comment_reaction - 添加/取消表情回应
   server.tool(
-    'feishu_doc_comment_reaction',
+    'lark_doc_comment_reaction',
     [
       'Add or remove emoji reaction to a comment.',
       'Uses tenant_access_token only - no user OAuth required.',
@@ -1733,9 +1733,9 @@ export function registerCommentTools(server: McpServer) {
     }),
   );
 
-  // 8. feishu_doc_comment_add_whole - 添加全文评论
+  // 8. lark_doc_comment_add_whole - 添加全文评论
   server.tool(
-    'feishu_doc_comment_add_whole',
+    'lark_doc_comment_add_whole',
     [
       'Add a whole-document comment.',
       'Uses tenant_access_token only - no user OAuth required.',

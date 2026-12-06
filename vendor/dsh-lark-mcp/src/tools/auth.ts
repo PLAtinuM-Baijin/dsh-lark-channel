@@ -1,10 +1,10 @@
 /**
- * feishu_auth_* MCP tools — OAuth device flow.
+ * lark_auth_* MCP tools — OAuth device flow.
  *
  * Usage:
- *   1. Call feishu_auth_init  → get verification_url + user_code
+ *   1. Call lark_auth_init  → get verification_url + user_code
  *   2. User visits URL and enters user_code (or scans QR)
- *   3. Call feishu_auth_complete → polls until token arrives
+ *   3. Call lark_auth_complete → polls until token arrives
  *   4. All subsequent tool calls use the stored token automatically
  */
 
@@ -23,7 +23,7 @@ let pendingInterval: number = 5;
 export function registerAuthTools(server: McpServer) {
   // ── status ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_auth_status',
+    'lark_auth_status',
     'Check current Lark authentication status and which modules have been authorized.',
     {},
     async () => {
@@ -47,10 +47,10 @@ export function registerAuthTools(server: McpServer) {
 
   // ── init ───────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_auth_init',
+    'lark_auth_init',
     [
       'Start Lark OAuth. Blocks until authorized (up to 10 min), then returns success or failure.',
-      'If open_id is known: sends a blue auth card in Feishu (turns green/grey on result).',
+      'If open_id is known: sends a blue auth card in Lark (turns green/grey on result).',
       'If open_id is unknown: returns the auth link as text — user can open it directly OR send any message to the bot to receive the card. Either path saves the open_id for next time.',
     ].join('\n'),
     {
@@ -143,7 +143,7 @@ export function registerAuthTools(server: McpServer) {
           if (messageId) await patchCard(messageId, false);
           const isDenied = String(err.message).includes('access_denied');
           const msg = isDenied
-            ? '用户拒绝了授权。如需使用该功能，请重新调用 feishu_auth_init 并在飞书中点击授权。'
+            ? '用户拒绝了授权。如需使用该功能，请重新调用 lark_auth_init 并在飞书中点击授权。'
             : `Auth failed: ${err.message}`;
           return { content: [{ type: 'text' as const, text: msg }] };
         }
@@ -155,7 +155,7 @@ export function registerAuthTools(server: McpServer) {
 
   // ── whoami ─────────────────────────────────────────────────────────────────
   server.tool(
-    'feishu_auth_whoami',
+    'lark_auth_whoami',
     'Return the open_id, name, and user_id of the authenticated user. Use this to get the app owner\'s open_id for sending direct messages without needing a chat_id.',
     {},
     async () => {

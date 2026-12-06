@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dsh-lark-channel 部署脚本：dsh runtime + feishu profile + systemd 服务。
+# dsh-lark-channel 部署脚本：dsh runtime + lark profile + systemd 服务。
 # 前提：Linux + systemd、Node.js >= 20、pnpm、git；仓库位于 $ROOT/channel。
 # 用法：./deploy/install.sh（可重复执行；首次生成 env 后停下，填好凭据重跑）
 set -euo pipefail
@@ -7,9 +7,9 @@ set -euo pipefail
 DEFAULT_DSH_VERSION=0.2.1-rc.5
 DSH_VERSION="${DSH_VERSION:-}"
 ROOT="${DSH_LARK_ROOT:-$HOME/dsh-lark}"
-SERVICE="${DSH_LARK_SERVICE:-dsh-feishu}"
+SERVICE="${DSH_LARK_SERVICE:-dsh-lark}"
 PORT="${DSH_LARK_PORT:-3080}"
-PROFILE=feishu
+PROFILE=lark
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
@@ -68,17 +68,17 @@ log "注册 channel bundle"
 log "安装 channel 运行时依赖"
 (cd "$ROOT/channel" && pnpm install --prod --lockfile=false --ignore-scripts >/dev/null)
 
-# 4) 工作目录守则（已存在不覆盖）
-cp -n "$ROOT/channel/AGENTS.md" "$ROOT/workspace/AGENTS.md"
-cp -n "$ROOT/channel/POWER.md" "$ROOT/workspace/POWER.md"
+# 4) 工作目录守则（已存在不覆盖；不用 cp -n：coreutils 9.3+ 会对 -n 发移植性警告）
+[ -e "$ROOT/workspace/AGENTS.md" ] || cp "$ROOT/channel/AGENTS.md" "$ROOT/workspace/AGENTS.md"
+[ -e "$ROOT/workspace/POWER.md" ] || cp "$ROOT/channel/POWER.md" "$ROOT/workspace/POWER.md"
 
-# 5) 入站附件目录：代码里固定是 ~/feishu-history/files，软链进 $ROOT/inbox。
-if [ -L "$HOME/feishu-history" ]; then
-  ln -sfn "$ROOT/inbox" "$HOME/feishu-history"
-elif [ -e "$HOME/feishu-history" ]; then
-  log "注意：$HOME/feishu-history 已存在且不是软链，跳过（附件会落在旧目录，不随 $ROOT 管理）"
+# 5) 入站附件目录：代码里固定是 ~/lark-history/files，软链进 $ROOT/inbox。
+if [ -L "$HOME/lark-history" ]; then
+  ln -sfn "$ROOT/inbox" "$HOME/lark-history"
+elif [ -e "$HOME/lark-history" ]; then
+  log "注意：$HOME/lark-history 已存在且不是软链，跳过（附件会落在旧目录，不随 $ROOT 管理）"
 else
-  ln -s "$ROOT/inbox" "$HOME/feishu-history"
+  ln -s "$ROOT/inbox" "$HOME/lark-history"
 fi
 
 # 6) env：首次生成模板；永远不覆盖已有文件。
@@ -88,7 +88,7 @@ if [ ! -e "$ENV_FILE" ]; then
   chmod 600 "$ENV_FILE"
 fi
 missing=""
-for k in FEISHU_APP_ID FEISHU_APP_SECRET DEEPSEEK_API_KEY; do
+for k in LARK_APP_ID LARK_APP_SECRET DEEPSEEK_API_KEY; do
   grep -qE "^$k=.+" "$ENV_FILE" || missing="$missing $k"
 done
 if [ -n "$missing" ]; then
@@ -101,7 +101,7 @@ fi
 command -v systemctl >/dev/null 2>&1 || die "没有 systemd；可前台运行：set -a; . $ENV_FILE; set +a; $DSH_BIN --profile $PROFILE --no-open --port $PORT"
 log "安装 systemd 服务 $SERVICE"
 sed -e "s|@USER@|$(id -un)|g" -e "s|@ROOT@|$ROOT|g" -e "s|@PORT@|$PORT|g" \
-  "$ROOT/channel/deploy/dsh-feishu.service.in" | sudo tee "/etc/systemd/system/$SERVICE.service" >/dev/null
+  "$ROOT/channel/deploy/dsh-lark.service.in" | sudo tee "/etc/systemd/system/$SERVICE.service" >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable "$SERVICE" >/dev/null 2>&1
 sudo systemctl restart "$SERVICE"

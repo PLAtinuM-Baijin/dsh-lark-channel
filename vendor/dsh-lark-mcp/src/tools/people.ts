@@ -20,8 +20,8 @@ function postWithAuth(token: string, path: string, body: object): Promise<any> {
 
 export function registerPeopleTools(server: McpServer) {
   server.tool(
-    'feishu_people_search',
-    'Search for Lark/Feishu users by name or keyword. Returns open_id (ou_xxx) needed for calendar invites, task assignment, and messaging.',
+    'lark_people_search',
+    'Search for Lark users by name or keyword. Returns open_id (ou_xxx) needed for calendar invites, task assignment, and messaging.',
     { query: z.string().describe('Name, email, or keyword'), page_size: z.number().int().min(1).max(50).default(10).optional() },
     async ({ query, page_size }) => withModuleAuth('people', async () => {
       const res = await postWithAuth(getUserToken(), '/open-apis/search/v1/user', { query, page_size: String(page_size ?? 10) });

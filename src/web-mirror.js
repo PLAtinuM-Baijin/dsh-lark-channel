@@ -23,7 +23,7 @@ export function createWebMirror({ config, log, sendChatText, assistantText, isOw
   let tokenSeq = 0
 
   function onClaimed(state, message, agent) {
-    if (!config.syncWebToFeishu.get()) return
+    if (!config.syncWebToLark.get()) return
     if (message?.source?.rpcId === undefined) return
     if (!isOwnerSession(state)) return
 
@@ -40,7 +40,7 @@ export function createWebMirror({ config, log, sendChatText, assistantText, isOw
   }
 
   function onAssistantEnd(state, frame) {
-    if (!config.syncWebToFeishu.get()) return
+    if (!config.syncWebToLark.get()) return
     if (!isOwnerSession(state)) return
     if (state.driving) return
     if (activity.get(state) === undefined) return
@@ -79,7 +79,7 @@ export function createWebMirror({ config, log, sendChatText, assistantText, isOw
     const next = previous
       .then(() => sendChatText(config.ownerChatId, text))
       .catch((error) => {
-        const line = `dsh-lark-channel: failed to mirror web turn to Feishu: ${String(error)}`
+        const line = `dsh-lark-channel: failed to mirror web turn to Lark: ${String(error)}`
         log.warn(line)
         console.warn(line)
       })
