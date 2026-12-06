@@ -27,8 +27,7 @@
     "./curator-runtime": "./src/curator-runtime.js",
     "./ui/index.js": "./ui/index.js",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "index.js",
@@ -39,7 +38,6 @@
     "POWER.md",
     "DEVELOPMENT.md",
     "locale/*.json",
-    "icon.svg",
     "ui/index.js",
     "ui/client.js",
     "ui/params.js",

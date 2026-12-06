@@ -77,7 +77,7 @@ Host 插件与 preset 侧工具（`lark_memory`、`lark_reply_mode`、`lark_send
 | `deploy/install.sh` | 一键部署：dsh runtime + profile + 依赖 + env + systemd（可重复执行） |
 | `deploy/env.example` | env 模板（`@ROOT@` 由 install.sh 替换） |
 | `deploy/dsh-lark.service.in` | systemd 单元模板 |
-| `locale/*.json`、`icon.svg` | Plugin Manager / 设置页的显示信息 |
+| `locale/*.json` | Plugin Manager / 设置页的显示信息（图标用 dsh 默认） |
 
 ## 与 dsh 内部的对应
 
