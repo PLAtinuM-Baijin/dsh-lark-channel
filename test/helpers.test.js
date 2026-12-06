@@ -169,7 +169,7 @@ test('streamToBuffer 超限中断', async () => {
 })
 
 test('HISTORY_DIR 指向归档目录', () => {
-  assert.match(HISTORY_DIR, /lark-history[\\/]files$/)
+  assert.match(HISTORY_DIR, /dsh-lark[\\/]data[\\/]files$/)
 })
 
 test('HISTORY_DIR 跟随 LARK_ATTACHMENT_DIR', async () => {

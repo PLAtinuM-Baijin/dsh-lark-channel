@@ -120,7 +120,7 @@ Host 插件与 preset 侧工具（`lark_memory`、`lark_reply_mode`、`lark_send
 
 ### 归档与上限
 
-- 附件统一存 `LARK_ATTACHMENT_DIR`（默认 `~/lark-history/files`；目录 0700、文件 0600），文件名 `消息id-序号-净化后的原名`；插件不自动清理，唯一的例外是撤回时删除该 `消息id-` 前缀的副本。
+- 附件统一存 `LARK_ATTACHMENT_DIR`（默认 `~/dsh-lark/data/files`；目录 0700、文件 0600），文件名 `消息id-序号-净化后的原名`；插件不自动清理，唯一的例外是撤回时删除该 `消息id-` 前缀的副本。
 - 上限：普通文件/语音/视频 50MB（流式写盘不占内存），图片 20MB（`dsh-attachment-local` 单图上限），群聊文本文件内联开头 64KB。超限时删半成品并降级成文字说明。
 - 图片字节存入 dsh 的 attachment 存储，会话日志里只记引用；附件归档目录是插件自己的归档副本。
 

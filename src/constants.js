@@ -29,9 +29,11 @@ export const SCHEDULE_TICK_MS = 5000
 export const TURN_TIMEOUT = Symbol('dsh-lark-channel/turn-timeout')
 /** 超时取消后，等取消动作落盘（可能带一小段部分文本）的上限。 */
 export const CANCEL_SETTLE_MS = 5000
-/** 下载到的所有附件统一归档到这里；不自动清理，磁盘由使用者负责。 */
+/** 下载到的所有附件统一归档到这里；不自动清理，磁盘由使用者负责。
+ *  缺省对齐部署布局（install.sh 默认 ROOT=~/dsh-lark）；install.sh 生成的
+ *  env 会把 LARK_ATTACHMENT_DIR 写成实际的 @ROOT@/data/files。 */
 const attachmentDir = (process.env.LARK_ATTACHMENT_DIR || '').trim()
-export const HISTORY_DIR = attachmentDir === '' ? join(homedir(), 'lark-history', 'files') : attachmentDir
+export const HISTORY_DIR = attachmentDir === '' ? join(homedir(), 'dsh-lark', 'data', 'files') : attachmentDir
 /** 普通文件、语音、视频的下载上限；流式写盘，不占进程内存。 */
 export const FILE_DOWNLOAD_LIMIT = 50 * 1024 * 1024
 /** 图片上限仍按 attachment 的单图限制，超过就无法作为 image block 交给模型。 */
