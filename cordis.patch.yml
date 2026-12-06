@@ -33,9 +33,11 @@
         memoryDir: !!js (process.env.LARK_MEMORY_DIR || '') # 记忆的文件位置
         curatorTime: !!js (process.env.LARK_CURATOR_TIME || '03:17') # 定时整理时间
 
-    # 控制面板
+    # 控制面板。必须是路径条目：dsh-client-modules 按「就近 package.json」归属包，
+    # 路径会命中 ui/package.json（@local/dsh-lark-panel，声明了 dsh.client）；
+    # 写成模块名则会归属到 channel 包，浏览器端面板不出现。
     - id: dsh-lark-panel
-      name: '@local/dsh-lark-channel/ui/index.js'
+      name: !!js decodeURIComponent(new URL('node_modules/@local/dsh-lark-channel/ui/index.js', baseUrl).pathname).replace(/^\/([A-Za-z]:)/, '$1')
 
     # 无 shell、fs、jobs 的普通 preset
     - id: preset-lark
