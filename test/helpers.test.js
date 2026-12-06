@@ -171,3 +171,16 @@ test('streamToBuffer 超限中断', async () => {
 test('HISTORY_DIR 指向归档目录', () => {
   assert.match(HISTORY_DIR, /lark-history[\\/]files$/)
 })
+
+test('HISTORY_DIR 跟随 LARK_ATTACHMENT_DIR', async () => {
+  const { join } = await import('node:path')
+  const saved = process.env.LARK_ATTACHMENT_DIR
+  process.env.LARK_ATTACHMENT_DIR = '/srv/app/data/lark-history'
+  try {
+    const fresh = await import(`../src/constants.js?env=${Date.now()}`)
+    assert.equal(fresh.HISTORY_DIR, join('/srv/app/data/lark-history', 'files'))
+  } finally {
+    if (saved === undefined) delete process.env.LARK_ATTACHMENT_DIR
+    else process.env.LARK_ATTACHMENT_DIR = saved
+  }
+})

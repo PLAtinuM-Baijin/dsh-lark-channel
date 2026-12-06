@@ -24,7 +24,7 @@ command -v pnpm >/dev/null 2>&1 || die "未安装 pnpm（npm install -g pnpm）�
 [ "$REPO_DIR" = "$ROOT/channel" ] || die "请把仓库放在 $ROOT/channel（当前在 $REPO_DIR）。例如：git clone <repo-url> $ROOT/channel，然后重跑"
 
 log "目录：$ROOT"
-mkdir -p "$ROOT"/{runtime,data/dsh,data/memory,data/history,workspace,inbox}
+mkdir -p "$ROOT"/{runtime,data/dsh,data/memory,data/history,data/lark-history,workspace}
 
 # 1) dsh runtime：固定在 $ROOT/runtime，版本写进 package.json。
 #    升级 = DSH_VERSION=x.y.z ./deploy/install.sh；不带变量重跑会沿用已装版本。
@@ -72,16 +72,7 @@ log "安装 channel 运行时依赖"
 [ -e "$ROOT/workspace/AGENTS.md" ] || cp "$ROOT/channel/AGENTS.md" "$ROOT/workspace/AGENTS.md"
 [ -e "$ROOT/workspace/POWER.md" ] || cp "$ROOT/channel/POWER.md" "$ROOT/workspace/POWER.md"
 
-# 5) 入站附件目录：代码里固定是 ~/lark-history/files，软链进 $ROOT/inbox。
-if [ -L "$HOME/lark-history" ]; then
-  ln -sfn "$ROOT/inbox" "$HOME/lark-history"
-elif [ -e "$HOME/lark-history" ]; then
-  log "注意：$HOME/lark-history 已存在且不是软链，跳过（附件会落在旧目录，不随 $ROOT 管理）"
-else
-  ln -s "$ROOT/inbox" "$HOME/lark-history"
-fi
-
-# 6) env：首次生成模板；永远不覆盖已有文件。
+# 5) env：首次生成模板；永远不覆盖已有文件。
 ENV_FILE="$ROOT/env"
 if [ ! -e "$ENV_FILE" ]; then
   sed "s|@ROOT@|$ROOT|g" "$ROOT/channel/deploy/env.example" > "$ENV_FILE"
@@ -97,7 +88,7 @@ if [ -n "$missing" ]; then
   exit 0
 fi
 
-# 7) systemd
+# 6) systemd
 command -v systemctl >/dev/null 2>&1 || die "没有 systemd；可前台运行：set -a; . $ENV_FILE; set +a; $DSH_BIN --profile $PROFILE --no-open --port $PORT"
 log "安装 systemd 服务 $SERVICE"
 sed -e "s|@USER@|$(id -un)|g" -e "s|@ROOT@|$ROOT|g" -e "s|@PORT@|$PORT|g" \
