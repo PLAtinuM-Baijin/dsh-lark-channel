@@ -24,7 +24,7 @@ command -v pnpm >/dev/null 2>&1 || die "未安装 pnpm（npm install -g pnpm）�
 [ "$REPO_DIR" = "$ROOT/channel" ] || die "请把仓库放在 $ROOT/channel（当前在 $REPO_DIR）。例如：git clone <repo-url> $ROOT/channel，然后重跑"
 
 log "目录：$ROOT"
-mkdir -p "$ROOT"/{runtime,data/dsh,data/memory,data/history,data/lark-history,workspace}
+mkdir -p "$ROOT"/{runtime,data/dsh,data/memory,data/history,data/files,workspace}
 
 # 1) dsh runtime：固定在 $ROOT/runtime，版本写进 package.json。
 #    升级 = DSH_VERSION=x.y.z ./deploy/install.sh；不带变量重跑会沿用已装版本。

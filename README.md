@@ -42,7 +42,7 @@ cd ~/dsh-lark/channel
 | `~/dsh-lark/runtime` | dsh 本体（固定版本） |
 | `~/dsh-lark/data/dsh` | `DSH_HOME`：profile、会话、凭据 |
 | `~/dsh-lark/data/memory`、`data/history` | 长期记忆、本地聊天历史 |
-| `~/dsh-lark/data/lark-history` | 收到的附件（`LARK_ATTACHMENT_DIR`，归档在 `files/` 子目录） |
+| `~/dsh-lark/data/files` | 收到的附件归档（`LARK_ATTACHMENT_DIR`） |
 | `~/dsh-lark/data/schedules.json` | 定时任务 |
 | `~/dsh-lark/workspace` | agent 工作目录（`LARK_CWD`，放 `AGENTS.md` / `POWER.md`） |
 | `~/dsh-lark/env` | 环境变量与密钥（chmod 600，勿提交） |
@@ -100,7 +100,7 @@ allowedOpenIds: !!js (process.env.LARK_ALLOWED_OPEN_IDS || '').split(',')
 | `LARK_SYNC_WEB` | 否 | 设为 `false` 关闭「网页→飞书镜像」；默认开启。只镜像主人私聊的每日飞书会话里由网页发起的回合。面板可热改 |
 | `LARK_SCHEDULE_FILE` | 否 | 定时任务持久化文件，默认 `~/.dsh-lark-schedules.json` |
 | `LARK_HISTORY_DIR` | 否 | 本地聊天历史目录，默认 `~/.dsh-lark-history` |
-| `LARK_ATTACHMENT_DIR` | 否 | 附件归档根目录（代码内再拼 `files/`），默认 `~/lark-history` |
+| `LARK_ATTACHMENT_DIR` | 否 | 附件归档目录（文件直接放这里），默认 `~/lark-history/files` |
 | `DEEPSEEK_API_KEY` | 是 | 模型凭据；`llm-deepseek` 行的 `apiKeyEnv` 默认就是它 |
 
 **首次接入怎么拿 id**：两个白名单先留空启动，给机器人发一条消息（群里要 @ 它）。日志会出现一行：
@@ -149,7 +149,7 @@ dsh-lark-channel: ignored message chat=oc_xxx chat_type=p2p sender=ou_xxx (not a
 | `audio` / `media` | owner 私聊下载归档并给路径；群聊只生成一句说明 |
 | 引用 / 合并转发 | 按 `message_id` 读回原文，卡片消息提取文字；合并转发最多 50 条、正文共 12000 字符；引用里的图片最多下载 4 张 |
 
-- 所有附件归档在 `LARK_ATTACHMENT_DIR` 下的 `files/`（默认 `~/lark-history/files`；目录 0700、文件 0600，文件名 `消息id-序号-原名`）；**插件不自动清理**，磁盘由使用者负责（撤回时删除对应副本）。普通文件/语音/视频上限 50MB，图片 20MB，超限降级成文字说明。
+- 所有附件归档在 `LARK_ATTACHMENT_DIR`（默认 `~/lark-history/files`；目录 0700、文件 0600，文件名 `消息id-序号-原名`）；**插件不自动清理**，磁盘由使用者负责（撤回时删除对应副本）。普通文件/语音/视频上限 50MB，图片 20MB，超限降级成文字说明。
 - 群聊仍只接收 @ 消息；群里要带图，用「@ + 图片」的富文本，私聊直接发图片即可。
 - 图片能看的前提是模型声明了 image 输入（默认的 `deepseek-flash` 支持）；纯文本模型会退化成占位提示。
 - PDF/Office/压缩包/音视频能否解析取决于服务器装了哪些工具，模型会先检查再回答。
