@@ -1227,7 +1227,7 @@ window.__ModuleLoader__.load({
           ],
         }),
         ws.error ? h(Alert, { tone: 'error', message: `连接错误：${ws.error}` }) : null,
-        h('div', { className: 'fsp-hint' }, '状态每 15 秒自动刷新；参数保存后立即生效。'),
+        h('div', { className: 'fsp-hint' }, '状态每 15 秒自动刷新。'),
       )
     }
 
