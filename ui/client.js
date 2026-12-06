@@ -966,13 +966,13 @@ window.__ModuleLoader__.load({
             label: '活跃会话',
             value: String(sessions.length),
             icon: IconChat,
-            note: sessions.length > 0 ? `队列 ${queue} · 待领 ${pending}` : '当前进程内还没有会话',
+            note: sessions.length > 0 ? `队列 ${queue} · 待领 ${pending}` : undefined,
           }),
           h(StatCard, {
             label: '定时任务',
             value: String(tasks.length),
             icon: IconClock,
-            note: nextTask !== undefined ? `最近一条 ${formatEta(nextTask.nextAt)}` : '没有待触发的任务',
+            note: nextTask !== undefined ? `最近一条 ${formatEta(nextTask.nextAt)}` : undefined,
           }),
           h(StatCard, {
             label: '记忆条目',
@@ -1045,7 +1045,7 @@ window.__ModuleLoader__.load({
           dot ? h('span', { className: `fsp-dot${tone === 'success' || tone === 'warn' ? ' fsp-pulse' : ''}` }) : null,
           value,
         ),
-        h('div', { className: 'fsp-stat-note', title: note }, note),
+        note !== undefined ? h('div', { className: 'fsp-stat-note', title: note }, note) : null,
       )
     }
 
@@ -1309,23 +1309,13 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'fsp-section-head' },
-          h(
-            'div',
-            null,
-            h('h2', { className: 'fsp-h2' }, '活跃会话'),
-            h(
-              'p',
-              { className: 'fsp-desc' },
-              '当前进程里正在使用的飞书会话；进程重启后这里会清空，历史仍可在左侧会话列表里找到。',
-            ),
-          ),
+          h('h2', { className: 'fsp-h2' }, '活跃会话'),
           h('span', { className: 'fsp-count-pill' }, `${sessions.length} 个`),
         ),
         sessions.length === 0
           ? h(EmptyState, {
               icon: IconChat,
               title: '还没有活跃会话',
-              message: '收到第一条飞书消息时，这里会出现对应的会话。',
             })
           : h(
               'div',
@@ -1421,12 +1411,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'fsp-section-head' },
-          h(
-            'div',
-            null,
-            h('h2', { className: 'fsp-h2' }, '定时任务'),
-            h('p', { className: 'fsp-desc' }, '由机器人创建、等待触发的任务。取消是两步确认，避免误点。'),
-          ),
+          h('h2', { className: 'fsp-h2' }, '定时任务'),
           h('span', { className: 'fsp-count-pill' }, `${tasks.length} 个`),
         ),
         failure !== '' ? h(Alert, { tone: 'error', message: failure }) : null,
@@ -1434,7 +1419,6 @@ window.__ModuleLoader__.load({
           ? h(EmptyState, {
               icon: IconClock,
               title: '没有待触发的任务',
-              message: '让机器人设一个提醒，或从会话里创建定时任务后，这里会显示。',
             })
           : h(
               'div',
@@ -1595,11 +1579,6 @@ window.__ModuleLoader__.load({
             'div',
             null,
             h('h2', { className: 'fsp-h2' }, '记忆'),
-            h(
-              'p',
-              { className: 'fsp-desc' },
-              '全局记忆只由主人私聊和整理会话写入；每个 chat 有各自的记忆文件。这里只读展示，写入仍走对话里的记忆工具。',
-            ),
           ),
           h('span', { className: 'fsp-count-pill' }, `${totals.entries} 条 · ${totals.chats} 个 chat`),
         ),
@@ -1773,11 +1752,6 @@ window.__ModuleLoader__.load({
             'div',
             null,
             h('h2', { className: 'fsp-h2' }, '工具挂载'),
-            h(
-              'p',
-              { className: 'fsp-desc' },
-              '这里只列出飞书插件自己声明的 preset，每行对应一个工具插件。关掉某一行，它就不会挂载给新建会话；改动写回 profile 的 cordis.patch.yml 并热重载该 preset，不用重启服务。',
-            ),
           ),
           h('span', { className: 'fsp-count-pill' }, `${presets.length} 个 preset`),
         ),
@@ -2021,11 +1995,6 @@ window.__ModuleLoader__.load({
             'div',
             null,
             h('h2', { className: 'fsp-h2' }, '热更新参数'),
-            h(
-              'p',
-              { className: 'fsp-desc' },
-              '这些字段写回 profile 的 cordis.patch.yml，保存后立即生效；密钥和结构性字段不在这里，仍然改配置后重启。',
-            ),
           ),
           h('span', { className: 'fsp-count-pill' }, `revision ${params.revision ?? '—'}`),
         ),
