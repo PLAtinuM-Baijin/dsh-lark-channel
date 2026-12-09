@@ -262,13 +262,21 @@ function getJson(path: string, token: string): Promise<any> {
 }
 
 /**
- * Fetch owner open_id from the application API using App Token.
- * Called at startup — no OAuth required. Result is cached in _appOwnerOpenId.
+ * Fallback: probe owner open_id via the application API (tenant token).
+ * Requires tenant permission (admin:app.info:readonly / application:application:self_manage).
+ * Only invoked when neither the env var nor the OAuth token store provides an owner.
  */
 export async function fetchOwnerOpenIdFromApp(appId: string, appSecret: string): Promise<void> {
   try {
     const tat = await getTenantAccessToken(appId, appSecret);
     const res = await getJson(`/open-apis/application/v6/applications/${appId}?lang=zh_cn`, tat);
+    if (res?.code !== 0) {
+      const reason = res?.code === 99991672
+        ? 'app lacks tenant permission admin:app.info:readonly / application:application:self_manage'
+        : `app API returned ${res?.code}: ${res?.msg ?? 'unknown error'}`;
+      process.stderr.write(`[dsh-lark-mcp] Owner open_id probe unavailable (${reason}); set LARK_OWNER_OPEN_ID or run lark_auth_init\n`);
+      return;
+    }
     const owner = res?.data?.app?.owner;
     const ownerId = (owner?.type === 2 && owner?.owner_id)
       ? owner.owner_id
@@ -277,10 +285,10 @@ export async function fetchOwnerOpenIdFromApp(appId: string, appSecret: string):
       _appOwnerOpenId = ownerId;
       process.stderr.write(`[dsh-lark-mcp] Owner open_id: ${ownerId}\n`);
     } else {
-      process.stderr.write(`[dsh-lark-mcp] Could not determine owner open_id from application API\n`);
+      process.stderr.write(`[dsh-lark-mcp] Owner open_id probe found no owner in app info; set LARK_OWNER_OPEN_ID or run lark_auth_init\n`);
     }
   } catch (err) {
-    process.stderr.write(`[dsh-lark-mcp] Could not fetch owner open_id: ${err}\n`);
+    process.stderr.write(`[dsh-lark-mcp] Owner open_id probe failed: ${err}\n`);
   }
 }
 
@@ -298,7 +306,11 @@ export function getUserToken(): string {
 }
 
 export function getOwnerOpenId(): string | null {
-  return _appOwnerOpenId ?? process.env.LARK_OWNER_OPEN_ID ?? tokenStore?.owner_open_id ?? null;
+  if (_appOwnerOpenId) return _appOwnerOpenId;
+  const envOwner = (process.env.LARK_OWNER_OPEN_ID ?? '').trim();
+  if (envOwner !== '') return envOwner;
+  const storedOwner = (tokenStore?.owner_open_id ?? '').trim();
+  return storedOwner !== '' ? storedOwner : null;
 }
 
 export function saveOwnerOpenId(openId: string): void {

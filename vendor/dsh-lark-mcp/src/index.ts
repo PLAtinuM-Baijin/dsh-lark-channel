@@ -19,7 +19,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { initAuth, fetchOwnerOpenIdFromApp } from './auth.js';
+import { initAuth, fetchOwnerOpenIdFromApp, getOwnerOpenId } from './auth.js';
 import { logToolCall } from './logger.js';
 import { registerAuthTools } from './tools/auth.js';
 import { registerPeopleTools } from './tools/people.js';
@@ -54,7 +54,7 @@ initAuth();
 
 const appId = process.env.LARK_APP_ID;
 const appSecret = process.env.LARK_APP_SECRET;
-if (appId && appSecret) {
+if (appId && appSecret && getOwnerOpenId() === null) {
   fetchOwnerOpenIdFromApp(appId, appSecret).catch(() => { /* error logged inside */ });
 }
 
