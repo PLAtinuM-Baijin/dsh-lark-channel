@@ -425,8 +425,14 @@ export function apply(ctx, config) {
   // --- 入站事件 ---------------------------------------------------------
   async function onEvent(event) {
     const message = event?.message
-    if (!message || !HANDLED_MESSAGE_TYPES.has(message.message_type)) return
-    if (event.sender?.sender_type === 'app') {
+    const appSender = event?.sender?.sender_type === 'app'
+    if (!message || !HANDLED_MESSAGE_TYPES.has(message.message_type)) {
+      if (appSender && message) {
+        console.info(`dsh-lark-channel: app message dropped (type=${message.message_type}) chat=${message.chat_id}`)
+      }
+      return
+    }
+    if (appSender) {
       // 只丢弃本机器人自己发的消息，其他机器人的消息照常放行，方便 bot 互相对话。
       // 事件里的 app 发送者字段没有文档保证：优先比 app_id，取不到就查本地发送记录。
       const senderAppId = event.sender?.sender_id?.app_id
@@ -434,9 +440,15 @@ export function apply(ctx, config) {
         typeof senderAppId === 'string' && senderAppId !== ''
           ? senderAppId === config.appId
           : hasMessage(message.chat_id, message.message_id)
+      console.info(
+        `dsh-lark-channel: app message chat=${message.chat_id} sender_app=${senderAppId ?? 'unknown'} self=${isSelf} mentions=${message.mentions?.length ?? 0}`,
+      )
       if (isSelf) return
     }
-    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) return
+    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) {
+      if (appSender) console.info(`dsh-lark-channel: app message dropped (no mention) chat=${message.chat_id}`)
+      return
+    }
 
     const senderOpenId = event.sender?.sender_id?.open_id
     if (!isAllowed(message, senderOpenId)) {
