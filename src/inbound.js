@@ -178,6 +178,8 @@ export function createInbound({ client, log, attachments }) {
         ? '回复会以普通消息发出，无法 @ 回对方。'
         : '直接正常回复即可；插件会自动 @ 对方，不用自己写 @；主动发消息要 @ 它时用这个 open_id。'
       text = `【来自其他机器人的消息（${app}${idPart}）。${atNote}】\n\n${text}`
+    } else if (inbound.senderOpenId !== undefined) {
+      text = `【发送者 open_id：${inbound.senderOpenId}。要真正 @ 发送者时，调用 lark_reply_mode 带上 mention_open_id=${inbound.senderOpenId}。】\n\n${text}`
     }
     return { text, images }
   }

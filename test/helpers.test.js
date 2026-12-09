@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { HISTORY_DIR, QUOTE_TEXT_LIMIT } from '../src/constants.js'
+import { createInbound } from '../src/inbound.js'
 import { cardText, historyTextOfInbound, messageItemText, parseJson, parsePost, parseText } from '../src/message-format.js'
 import {
   checkLark,
@@ -183,6 +184,18 @@ test('HISTORY_DIR 跟随 LARK_ATTACHMENT_DIR', async () => {
     if (saved === undefined) delete process.env.LARK_ATTACHMENT_DIR
     else process.env.LARK_ATTACHMENT_DIR = saved
   }
+})
+
+test('prepareInbound 给用户发送者注入 open_id 提示', async () => {
+  const noop = { warn() {}, info() {}, error() {} }
+  const { prepareInbound } = createInbound({ client: {}, log: noop, attachments: {} })
+  const prepared = await prepareInbound('om_1', { kind: 'text', text: '你好', senderOpenId: 'ou_abc123' }, false)
+  assert.equal(
+    prepared.text,
+    '【发送者 open_id：ou_abc123。要真正 @ 发送者时，调用 lark_reply_mode 带上 mention_open_id=ou_abc123。】\n\n你好',
+  )
+  const plain = await prepareInbound('om_2', { kind: 'text', text: '你好' }, false)
+  assert.equal(plain.text, '你好')
 })
 
 test('mentionFrom：缺省/空串返回 undefined，只接受 ou_ 开头的 open_id', () => {

@@ -471,6 +471,10 @@ export function apply(ctx, config) {
         appId: typeof senderAppId === 'string' && senderAppId !== '' ? senderAppId : undefined,
         openId: typeof senderOpenId === 'string' && senderOpenId !== '' ? senderOpenId : undefined,
       }
+    } else if (message.chat_type === 'group' && typeof senderOpenId === 'string' && senderOpenId !== '') {
+      // 有些机器人用用户 token 发消息（事件 sender_type 是 user，拿不到 app 身份）；
+      // 把发送者 open_id 交给模型，模型才能用 mention_open_id 真正 @ 回去。
+      inbound.senderOpenId = senderOpenId
     }
 
     // 撤回事件可能比消息事件先到：已经撤回的消息不要再交给模型。
