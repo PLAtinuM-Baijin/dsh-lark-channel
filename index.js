@@ -427,10 +427,7 @@ export function apply(ctx, config) {
     const message = event?.message
     if (!message || !HANDLED_MESSAGE_TYPES.has(message.message_type)) return
     if (event.sender?.sender_type === 'app') return // 忽略机器人自己发的消息
-    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) {
-      console.info(`dsh-lark-channel: group message without mention chat=${message.chat_id}, ignored`)
-      return
-    }
+    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) return
 
     const senderOpenId = event.sender?.sender_id?.open_id
     if (!isAllowed(message, senderOpenId)) {
