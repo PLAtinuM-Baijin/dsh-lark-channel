@@ -427,15 +427,18 @@ export function apply(ctx, config) {
     const message = event?.message
     if (!message || !HANDLED_MESSAGE_TYPES.has(message.message_type)) return
     if (event.sender?.sender_type === 'app') return // 忽略机器人自己发的消息
-    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) return
+    if (message.chat_type === 'group' && config.requireMentionInGroup.get() && !message.mentions?.length) {
+      console.info(`dsh-lark-channel: group message without mention chat=${message.chat_id}, ignored`)
+      return
+    }
 
     const senderOpenId = event.sender?.sender_id?.open_id
     if (!isAllowed(message, senderOpenId)) {
       // 只记录 id、不记录正文；首次接入时靠这行拿到 chat_id / open_id 填白名单。
-      // 两个白名单都为空时是“发现模式”：用 warn 保证在 dsh 默认日志级别下可见。
+      // ctx.logger 只进内存环形缓冲、不进 journal，所以这里一律用 console 落盘。
       const line = `dsh-lark-channel: ignored message chat=${message.chat_id} chat_type=${message.chat_type} sender=${senderOpenId ?? 'unknown'} (not allowlisted)`
       if (allowLists().discovery) console.warn(line)
-      else log.info(line)
+      else console.info(line)
       return
     }
 
