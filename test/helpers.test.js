@@ -9,6 +9,7 @@ import {
   historyName,
   imageMediaType,
   isTextFile,
+  mentionFrom,
   safeFileName,
   streamToBuffer,
 } from '../src/lark-utils.js'
@@ -182,4 +183,13 @@ test('HISTORY_DIR 跟随 LARK_ATTACHMENT_DIR', async () => {
     if (saved === undefined) delete process.env.LARK_ATTACHMENT_DIR
     else process.env.LARK_ATTACHMENT_DIR = saved
   }
+})
+
+test('mentionFrom：缺省/空串返回 undefined，只接受 ou_ 开头的 open_id', () => {
+  assert.equal(mentionFrom(undefined), undefined)
+  assert.equal(mentionFrom(null), undefined)
+  assert.equal(mentionFrom('  '), undefined)
+  assert.deepEqual(mentionFrom(' ou_abc123 ', 'lark_reply_mode'), { openId: 'ou_abc123' })
+  assert.throws(() => mentionFrom('abc', 'lark_reply_mode'), /mention_open_id/)
+  assert.throws(() => mentionFrom(42, 'lark_send_text'), /mention_open_id/)
 })

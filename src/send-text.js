@@ -4,9 +4,11 @@
  * 只挂在 lark-power preset，调用方 Session 必须是
  * lark-<ownerChatId>-<YYYYMMDD>；群聊、其他人的私聊、记忆整理会话一律拒绝。
  * 目标是「立刻以新消息的形式主动说话」，不引用任何消息，也不经过本轮回复路径。
+ * 可带 mention_open_id 真正 @ 某个 open_id（比如另一个机器人，它只收得到 @ 它的消息）。
  */
 import Schema from '@deepseek-ai/schemastery'
 import { getChannelRuntime } from './channel-runtime.js'
+import { mentionFrom } from './lark-utils.js'
 
 export const name = 'lark-send-text'
 export const inject = ['tools']
@@ -29,6 +31,11 @@ const PARAMETERS = {
     chat_id: {
       type: 'string',
       description: '可选的目标聊天：缺省是当前主人私聊；给白名单群聊的 chat_id 可以主动发到群里。',
+    },
+    mention_open_id: {
+      type: 'string',
+      description:
+        '可选：要真正 @ 的 open_id（ou_ 开头）。需要让另一个机器人收到这条群消息时用——机器人只收得到 @ 它的消息。',
     },
   },
   required: ['text'],
@@ -58,7 +65,7 @@ export function apply(ctx, config) {
   ctx.tools.register({
     name: 'lark_send_text',
     description:
-      '立刻主动给飞书聊天发一条新消息（不引用任何消息）。只有主人私聊可用；默认发回主人私聊，也可以指定白名单群聊。正常回复会自动发出，只有需要单独多说一句时才用它。',
+      '立刻主动给飞书聊天发一条新消息（不引用任何消息）。只有主人私聊可用；默认发回主人私聊，也可以指定白名单群聊。正常回复会自动发出，只有需要单独多说一句时才用它。可带 mention_open_id 真正 @ 某个 open_id（比如另一个机器人）。',
     parameters: PARAMETERS,
     output: {
       schema: OUTPUT_SCHEMA,
@@ -86,14 +93,16 @@ async function execute(args, exec, options) {
   if (target !== ownerChatId && !options.allowedChatIds.has(target)) {
     throw new Error(`lark_send_text: ${target} 不是主人私聊或白名单群聊，拒绝发送`)
   }
+  const mention = mentionFrom(args.mention_open_id, 'lark_send_text')
 
   const runtime = getChannelRuntime()
   if (runtime === undefined) throw new Error('lark_send_text: dsh-lark-channel 插件未加载，无法发送')
 
-  const messageIds = await runtime.sendChatText(target, text)
+  const messageIds = await runtime.sendChatText(target, text, mention)
+  const at = mention === undefined ? '' : `，并真正 @ ${mention.openId}`
   return {
     ok: true,
-    message: `已主动发送到 ${target}${messageIds.length > 1 ? `（拆成 ${messageIds.length} 条）` : ''}。`,
+    message: `已主动发送到 ${target}${at}${messageIds.length > 1 ? `（拆成 ${messageIds.length} 条）` : ''}。`,
     chatId: target,
     messageIds,
   }

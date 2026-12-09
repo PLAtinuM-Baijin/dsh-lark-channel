@@ -189,7 +189,8 @@ export function createTurnDriver({
     const target = outboundTarget(state)
     const chatId = state.chatId
     if (target === undefined) return
-    const mention = state.replyMention
+    // 模型显式指定的 @ 优先，其次是「触发消息来自其他机器人」时的自动 @。
+    const mention = state.delivery?.mention ?? state.replyMention
     state.outbound = state.outbound.then(async () => {
       try {
         if (target.replyTo !== undefined) await sendText(target.replyTo, text, chatId, mention)

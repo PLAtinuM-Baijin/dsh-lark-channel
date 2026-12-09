@@ -84,7 +84,7 @@ cp ~/dsh-lark/channel/AGENTS.md ~/dsh-lark/channel/POWER.md ~/dsh-lark/workspace
       "docs:document.comment:create",
       "docs:document.comment:read",
       "docs:document.comment:write_only",
-      "im:message.group_at_msg:readonly",
+      "im:message.group_at_msg.include_bot:readonly",
       "im:message.p2p_msg:readonly",
       "im:message:readonly",
       "im:message:send_as_bot",

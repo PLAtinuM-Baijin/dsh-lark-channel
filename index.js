@@ -55,6 +55,7 @@ import { setChannelRuntime } from './src/channel-runtime.js'
 import { HANDLED_MESSAGE_TYPES, RECENT_LIMIT, SCHEDULE_TICK_MS, SEEN_LIMIT, VERSION } from './src/constants.js'
 import { getCuratorRuntime } from './src/curator-runtime.js'
 import { configureHistory, hasMessage, recordMessage, removeMessage } from './src/history-store.js'
+import { mentionFrom } from './src/lark-utils.js'
 import { createInbound, parseInbound, summarizeInbound } from './src/inbound.js'
 import {
   isValidChatId,
@@ -820,9 +821,11 @@ export function apply(ctx, config) {
     }
     const mode = input?.mode
     if (mode !== 'direct' && mode !== 'reply') throw new Error('lark_reply_mode: mode 必须是 direct 或 reply')
+    // mention_open_id：这一轮把回复真正 @ 到某个 open_id（回复其他机器人时必须）。
+    const mention = mentionFrom(input?.mentionOpenId, 'lark_reply_mode')
     if (mode === 'direct') {
-      state.delivery = { mode: 'direct' }
-      return { mode: 'direct' }
+      state.delivery = { mode: 'direct', mention }
+      return { mode: 'direct', mention: mention?.openId }
     }
     let replyTo = typeof input?.messageId === 'string' ? input.messageId.trim() : ''
     if (replyTo === '') {
@@ -834,8 +837,8 @@ export function apply(ctx, config) {
     if (!hasMessage(state.chatId, replyTo)) {
       throw new Error(`lark_reply_mode: 消息 ${replyTo} 不在最近聊天记录里，不能引用`)
     }
-    state.delivery = { mode: 'reply', replyTo }
-    return { mode: 'reply', replyTo }
+    state.delivery = { mode: 'reply', replyTo, mention }
+    return { mode: 'reply', replyTo, mention: mention?.openId }
   }
 
   // --- 面板数据 ---------------------------------------------------------

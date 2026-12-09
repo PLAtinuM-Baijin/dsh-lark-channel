@@ -184,7 +184,7 @@ Host 插件与 preset 侧工具（`lark_memory`、`lark_reply_mode`、`lark_send
 ## 发送方式与本地历史
 
 - **默认**：`im.message.create` 直接发，不引用。
-- **`lark_reply_mode`**（`lark` / `lark-power` 都有）：只在需要指明「在回应哪一句」时使用。`mode=reply` 缺省引用本轮触发消息，加 `message_id` 可引用最近聊天记录里的任意一条；`mode=direct` 显式改回直发。工具只改这一轮的发送方式，本身不发送内容。卡片在正文开始流出时建好，之后再调工具不改变已发出的那张卡。
+- **`lark_reply_mode`**（`lark` / `lark-power` 都有）：只在需要指明「在回应哪一句」时使用。`mode=reply` 缺省引用本轮触发消息，加 `message_id` 可引用最近聊天记录里的任意一条；`mode=direct` 显式改回直发。加 `mention_open_id`（ou_ 开头）时这一轮真正 @ 那个 open_id，回复其他机器人时必须（机器人只收得到 @ 它的群消息）；带 @ 的回合不走流式卡片，改用带 at 元素的富文本发送。`lark_send_text` 同样支持 `mention_open_id`。工具只改这一轮发送方式，本身不发送内容。卡片在正文开始流出时建好，之后再调工具不改变已发出的那张卡。
 - **本地历史**（`src/history-store.js`）：每 chat 一个 JSONL `~/.dsh-lark-history/<chat_id>.jsonl`（目录 0700、文件 0600，临时文件 + rename 原子写）。
   - 只记机器人收到/发出的可见消息；用户消息带 `message_id`，机器人消息记终稿和实际发出的消息 id；图片/语音/视频只记占位符。
   - 每 chat 最多 400 条；注入最近 5 条（每条正文最多 100 字，总量上限 800 字符）；撤回的条目会删掉。

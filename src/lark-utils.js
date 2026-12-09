@@ -135,3 +135,18 @@ export function checkLark(res) {
   if (res?.code !== undefined && res.code !== 0) throw new Error(`Lark API ${res.code}: ${res.msg ?? ''}`)
   return res
 }
+
+const OPEN_ID = /^ou_[A-Za-z0-9]+$/
+
+/**
+ * mention_open_id 参数规整：缺省或空串返回 undefined，格式非法抛错，
+ * 合法返回发送层用的 { openId }。
+ */
+export function mentionFrom(value, label = 'mention_open_id') {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string') throw new Error(`${label}: mention_open_id 必须是 ou_ 开头的 open_id`)
+  const openId = value.trim()
+  if (openId === '') return undefined
+  if (!OPEN_ID.test(openId)) throw new Error(`${label}: mention_open_id 必须是 ou_ 开头的 open_id`)
+  return { openId }
+}

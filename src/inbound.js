@@ -173,10 +173,11 @@ export function createInbound({ client, log, attachments }) {
     }
     if (inbound.senderBot !== undefined) {
       const app = inbound.senderBot.appId ?? '未知应用'
+      const idPart = inbound.senderBot.openId === undefined ? '' : `，open_id=${inbound.senderBot.openId}`
       const atNote = inbound.senderBot.openId === undefined
         ? '回复会以普通消息发出，无法 @ 回对方。'
-        : '直接正常回复即可；插件会自动 @ 对方，不用自己写 @。'
-      text = `【来自其他机器人的消息（${app}）。${atNote}】\n\n${text}`
+        : '直接正常回复即可；插件会自动 @ 对方，不用自己写 @；主动发消息要 @ 它时用这个 open_id。'
+      text = `【来自其他机器人的消息（${app}${idPart}）。${atNote}】\n\n${text}`
     }
     return { text, images }
   }

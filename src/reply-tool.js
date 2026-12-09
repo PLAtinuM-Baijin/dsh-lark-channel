@@ -5,12 +5,15 @@
  * 在开始输出正文前调用它改成引用：
  *   - direct：显式改回直发（一般不必要）；
  *   - reply：引用一条消息回复（缺省引用本轮触发消息，也可以引用「最近聊天记录」里的某条）。
+ * 传 mention_open_id 时这一轮会真正 @ 那个 open_id（回复其他机器人时必须——
+ * 机器人只收得到 @ 它的群消息）；带 @ 的回合不走流式卡片，改用带 at 元素的富文本发送。
  *
- * 工具本身不发送任何东西，只把选择写进 channel 当前轮的发送状态；
- * 流式卡片仍照常工作。只有本地历史里存在的 message_id 才能作为引用目标。
+ * 工具本身不发送任何东西，只把选择写进 channel 当前轮的发送状态。
+ * 只有本地历史里存在的 message_id 才能作为引用目标。
  */
 import Schema from '@deepseek-ai/schemastery'
 import { getChannelRuntime } from './channel-runtime.js'
+import { mentionFrom } from './lark-utils.js'
 
 export const name = 'lark-reply-tool'
 export const inject = ['tools']
@@ -30,6 +33,11 @@ const PARAMETERS = {
     message_id: {
       type: 'string',
       description: 'mode=reply 时可选：要引用的消息 ID（从「最近聊天记录」里选）。缺省引用本轮触发消息。',
+    },
+    mention_open_id: {
+      type: 'string',
+      description:
+        '可选：这一轮要真正 @ 的 open_id（ou_ 开头）。回复其他机器人时必须带上——机器人只收得到 @ 它的群消息；@ 普通用户一般不需要。',
     },
   },
   required: ['mode'],
@@ -52,7 +60,7 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'lark_reply_mode',
     description:
-      '选择这一轮回复的发送方式（不会立刻发消息）。默认直接发新消息；只有确实需要指明在回应哪一句时才用 reply 引用（缺省引用本轮触发消息，也可用 message_id 引用「最近聊天记录」里的某条）。在开始输出正文前调用。',
+      '选择这一轮回复的发送方式（不会立刻发消息）。默认直接发新消息；只有确实需要指明在回应哪一句时才用 reply 引用（缺省引用本轮触发消息，也可用 message_id 引用「最近聊天记录」里的某条）。要真正 @ 某个 open_id（例如回复其他机器人——机器人只收得到 @ 它的群消息）时带上 mention_open_id。在开始输出正文前调用。',
     parameters: PARAMETERS,
     output: {
       schema: OUTPUT_SCHEMA,
@@ -72,6 +80,7 @@ async function execute(args, exec) {
   if (mode !== 'direct' && mode !== 'reply') throw new Error('lark_reply_mode: mode 必须是 direct 或 reply')
   const messageId = typeof args.message_id === 'string' ? args.message_id.trim() : ''
   if (messageId !== '' && mode !== 'reply') throw new Error('lark_reply_mode: message_id 只在 mode=reply 时使用')
+  const mention = mentionFrom(args.mention_open_id, 'lark_reply_mode')
 
   const sessionId = exec.agent?.session?.id
   if (typeof sessionId !== 'string' || CHAT_SESSION.exec(sessionId) === null) {
@@ -80,16 +89,17 @@ async function execute(args, exec) {
   const runtime = getChannelRuntime()
   if (runtime === undefined) throw new Error('lark_reply_mode: dsh-lark-channel 插件未加载，发送方式不可用')
 
-  const result = await runtime.setDelivery({ sessionId, mode, messageId })
+  const result = await runtime.setDelivery({ sessionId, mode, messageId, mentionOpenId: mention?.openId })
+  const at = result.mention === undefined ? '' : `，并真正 @ ${result.mention}`
   if (result.replyTo !== undefined) {
     return {
       ok: true,
       mode,
       replyTo: result.replyTo,
-      message: `这一轮改为引用回复消息 ${result.replyTo}。`,
+      message: `这一轮改为引用回复消息 ${result.replyTo}${at}。`,
     }
   }
-  return { ok: true, mode, message: '这一轮改为直接发送新消息，不引用任何消息。' }
+  return { ok: true, mode, message: `这一轮改为直接发送新消息${at}。` }
 }
 
 function renderResult(_args, value) {
