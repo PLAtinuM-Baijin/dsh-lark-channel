@@ -426,6 +426,8 @@ export function apply(ctx, config) {
   async function onEvent(event) {
     const message = event?.message
     const appSender = event?.sender?.sender_type === 'app'
+    const senderAppId = event?.sender?.sender_id?.app_id
+    const senderOpenId = event?.sender?.sender_id?.open_id
     if (!message || !HANDLED_MESSAGE_TYPES.has(message.message_type)) {
       if (appSender && message) {
         console.info(`dsh-lark-channel: app message dropped (type=${message.message_type}) chat=${message.chat_id}`)
@@ -435,13 +437,12 @@ export function apply(ctx, config) {
     if (appSender) {
       // 只丢弃本机器人自己发的消息，其他机器人的消息照常放行，方便 bot 互相对话。
       // 事件里的 app 发送者字段没有文档保证：优先比 app_id，取不到就查本地发送记录。
-      const senderAppId = event.sender?.sender_id?.app_id
       const isSelf =
         typeof senderAppId === 'string' && senderAppId !== ''
           ? senderAppId === config.appId
           : hasMessage(message.chat_id, message.message_id)
       console.info(
-        `dsh-lark-channel: app message chat=${message.chat_id} sender_app=${senderAppId ?? 'unknown'} self=${isSelf} mentions=${message.mentions?.length ?? 0}`,
+        `dsh-lark-channel: app message chat=${message.chat_id} sender=${JSON.stringify(event.sender?.sender_id ?? {})} self=${isSelf} mentions=${message.mentions?.length ?? 0}`,
       )
       if (isSelf) return
     }
@@ -450,7 +451,6 @@ export function apply(ctx, config) {
       return
     }
 
-    const senderOpenId = event.sender?.sender_id?.open_id
     if (!isAllowed(message, senderOpenId)) {
       // 只记录 id、不记录正文；首次接入时靠这行拿到 chat_id / open_id 填白名单。
       // ctx.logger 只进内存环形缓冲、不进 journal，所以这里一律用 console 落盘。
@@ -464,6 +464,13 @@ export function apply(ctx, config) {
 
     const inbound = parseInbound(message)
     if (inbound === null) return
+    if (appSender) {
+      // 记下发送机器人身份：回复时自动 @ 回去，对方才收得到（只认 @ 它的消息）。
+      inbound.senderBot = {
+        appId: typeof senderAppId === 'string' && senderAppId !== '' ? senderAppId : undefined,
+        openId: typeof senderOpenId === 'string' && senderOpenId !== '' ? senderOpenId : undefined,
+      }
+    }
 
     // 撤回事件可能比消息事件先到：已经撤回的消息不要再交给模型。
     if (recallTombstones.has(message.message_id)) {
@@ -603,6 +610,8 @@ export function apply(ctx, config) {
       sweepFrom: 0,
       replyTo: undefined,
       proactive: false,
+      // 这一轮触发消息来自其他机器人时，回复要 @ 回它（bot 只收得到 @ 它的消息）。
+      replyMention: undefined,
       // 模型通过 lark_reply_mode 选择的这一轮发送方式；undefined 表示默认直发（不引用）。
       delivery: undefined,
       ingestChain: Promise.resolve(),
@@ -688,7 +697,7 @@ export function apply(ctx, config) {
       const content = await userContent(prepared)
       const notes = state.notes.splice(0)
       if (notes.length > 0) content.unshift({ type: 'text', text: notes.join('\n\n') })
-      handOff(state, messageId, content)
+      handOff(state, messageId, content, false, inbound.senderBot)
     } catch (error) {
       log.error(`dsh-lark-channel: failed to prepare ${messageId}: ${String(error)}`)
       console.error(`dsh-lark-channel: failed to prepare ${messageId}: ${String(error)}`)

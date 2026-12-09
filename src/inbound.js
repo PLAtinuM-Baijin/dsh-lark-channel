@@ -163,13 +163,22 @@ export function createInbound({ client, log, attachments }) {
   /** 把一条入站消息变成「给模型的文字 + 待入库的图片」；下载/归档/格式问题只降级不抛错。 */
   async function prepareInbound(messageId, inbound, owner) {
     const prepared = await prepareMainInbound(messageId, inbound, owner)
-    if (inbound.quoteId === undefined) return prepared
-    // 被引用的消息按 parent_id 单独读回；失败只降级成一句说明，不影响本条消息。
-    const quoted = await prepareQuoted(inbound.quoteId)
-    return {
-      text: [quoted.text, prepared.text].filter((part) => part !== '').join('\n\n'),
-      images: [...quoted.images, ...prepared.images],
+    let text = prepared.text
+    let images = prepared.images
+    if (inbound.quoteId !== undefined) {
+      // 被引用的消息按 parent_id 单独读回；失败只降级成一句说明，不影响本条消息。
+      const quoted = await prepareQuoted(inbound.quoteId)
+      text = [quoted.text, prepared.text].filter((part) => part !== '').join('\n\n')
+      images = [...quoted.images, ...prepared.images]
     }
+    if (inbound.senderBot !== undefined) {
+      const app = inbound.senderBot.appId ?? '未知应用'
+      const atNote = inbound.senderBot.openId === undefined
+        ? '回复会以普通消息发出，无法 @ 回对方。'
+        : '直接正常回复即可；插件会自动 @ 对方，不用自己写 @。'
+      text = `【来自其他机器人的消息（${app}）。${atNote}】\n\n${text}`
+    }
+    return { text, images }
   }
 
   async function prepareMainInbound(messageId, inbound, owner) {

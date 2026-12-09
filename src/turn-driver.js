@@ -28,10 +28,10 @@ export function createTurnDriver({
    * next-step（下个步骤可见），于是后到的消息成为本轮的追加消息而不是新的一轮。
    * proactive=true 表示定时任务触发：没有可引用的用户消息，回复改发新消息。
    */
-  function handOff(state, messageId, content, proactive = false) {
+  function handOff(state, messageId, content, proactive = false, mention = undefined) {
     const agent = state.agent
     if (agent === undefined || state.cancelling) {
-      state.queue.push({ messageId, content, proactive })
+      state.queue.push({ messageId, content, proactive, mention })
       void drive(state)
       return
     }
@@ -48,6 +48,8 @@ export function createTurnDriver({
     if (!proactive || startingTurn) {
       state.proactive = proactive
       state.replyTo = proactive ? undefined : messageId
+      // 触发消息来自其他机器人且知道它的 open_id：本轮回复都 @ 回它，回复才送达得到。
+      state.replyMention = proactive || mention?.openId === undefined ? undefined : mention
     }
     state.pending.set(message.id, { messageId, content, proactive })
     if (state.pending.size > PENDING_LIMIT) state.pending.delete(state.pending.keys().next().value)
@@ -98,7 +100,7 @@ export function createTurnDriver({
 
         while (state.queue.length > 0) {
           const item = state.queue.shift()
-          handOff(state, item.messageId, item.content, item.proactive ?? false)
+          handOff(state, item.messageId, item.content, item.proactive ?? false, item.mention)
         }
 
         const agent = state.agent
@@ -110,6 +112,7 @@ export function createTurnDriver({
           state.pending.clear()
           state.replyTo = undefined
           state.proactive = false
+          state.replyMention = undefined
           state.delivery = undefined
           return
         }
@@ -186,10 +189,11 @@ export function createTurnDriver({
     const target = outboundTarget(state)
     const chatId = state.chatId
     if (target === undefined) return
+    const mention = state.replyMention
     state.outbound = state.outbound.then(async () => {
       try {
-        if (target.replyTo !== undefined) await sendText(target.replyTo, text, chatId)
-        else await sendChatText(chatId, text)
+        if (target.replyTo !== undefined) await sendText(target.replyTo, text, chatId, mention)
+        else await sendChatText(chatId, text, mention)
       } catch (error) {
         // 单条过程消息失败不阻断后续消息和最终答案。
         log.warn(`dsh-lark-channel: failed to send seq ${seq} of ${state.sessionId}: ${String(error)}`)

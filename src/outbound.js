@@ -24,23 +24,34 @@ export function outboundTarget(state) {
   return state.replyTo === undefined ? undefined : { replyTo: undefined }
 }
 
+/**
+ * 飞书 post（富文本）消息的 content 字段：正文是 CommonMark+GFM 的 md 节点；
+ * 需要 @ 其他机器人时（mention = { openId }），在正文前加一段真正的 at 元素，
+ * 对方才收得到这条消息（机器人只接收 @ 它的群消息）。
+ */
+export function buildPostContent(chunk, mention) {
+  const rows = []
+  if (typeof mention?.openId === 'string' && mention.openId !== '') {
+    rows.push([{ tag: 'at', user_id: mention.openId }])
+  }
+  rows.push([{ tag: 'md', text: chunk }])
+  return JSON.stringify({ zh_cn: { content: rows } })
+}
+
 export function createOutbound({ client, log }) {
   /**
    * 引用回复。chatId 用于兜底：引用目标被撤回/删除时，reply 会失败，
    * 这时改发一条不引用的新消息，而不是把整条回复吞掉。
    */
-  async function sendText(messageId, text, chatId) {
+  async function sendText(messageId, text, chatId, mention = undefined) {
     const messageIds = []
     for (const chunk of split(text, REPLY_CHUNK)) {
+      const content = buildPostContent(chunk, mention)
       let res
       try {
         res = checkLark(await client.im.message.reply({
           path: { message_id: messageId },
-          data: {
-            // msg_type=post 的 md 节点：飞书按 CommonMark + GFM 渲染 Markdown。
-            msg_type: 'post',
-            content: JSON.stringify({ zh_cn: { content: [[{ tag: 'md', text: chunk }]] } }),
-          },
+          data: { msg_type: 'post', content },
         }))
       } catch (error) {
         if (chatId === undefined) throw error
@@ -49,11 +60,7 @@ export function createOutbound({ client, log }) {
         console.warn(line)
         res = checkLark(await client.im.message.create({
           params: { receive_id_type: 'chat_id' },
-          data: {
-            receive_id: chatId,
-            msg_type: 'post',
-            content: JSON.stringify({ zh_cn: { content: [[{ tag: 'md', text: chunk }]] } }),
-          },
+          data: { receive_id: chatId, msg_type: 'post', content },
         }))
       }
       const sentId = res?.data?.message_id
@@ -66,16 +73,12 @@ export function createOutbound({ client, log }) {
   }
 
   /** 主动消息：不引用任何消息，直接发到 chat_id。 */
-  async function sendChatText(chatId, text) {
+  async function sendChatText(chatId, text, mention = undefined) {
     const messageIds = []
     for (const chunk of split(text, REPLY_CHUNK)) {
       const res = checkLark(await client.im.message.create({
         params: { receive_id_type: 'chat_id' },
-        data: {
-          receive_id: chatId,
-          msg_type: 'post',
-          content: JSON.stringify({ zh_cn: { content: [[{ tag: 'md', text: chunk }]] } }),
-        },
+        data: { receive_id: chatId, msg_type: 'post', content: buildPostContent(chunk, mention) },
       }))
       const messageId = res?.data?.message_id
       if (typeof messageId === 'string' && messageId !== '') {
@@ -86,18 +89,18 @@ export function createOutbound({ client, log }) {
     return messageIds
   }
 
-  async function sendTextSafe(messageId, text, chatId) {
+  async function sendTextSafe(messageId, text, chatId, mention = undefined) {
     try {
-      await sendText(messageId, text, chatId)
+      await sendText(messageId, text, chatId, mention)
     } catch (error) {
       log.warn(`dsh-lark-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
       console.warn(`dsh-lark-channel: failed to send fallback text for ${messageId}: ${String(error)}`)
     }
   }
 
-  async function sendChatTextSafe(chatId, text) {
+  async function sendChatTextSafe(chatId, text, mention = undefined) {
     try {
-      await sendChatText(chatId, text)
+      await sendChatText(chatId, text, mention)
     } catch (error) {
       log.warn(`dsh-lark-channel: failed to send proactive text to ${chatId}: ${String(error)}`)
       console.warn(`dsh-lark-channel: failed to send proactive text to ${chatId}: ${String(error)}`)

@@ -31,6 +31,8 @@ export function createCardStream({
    */
   function onAssistantChunk(state, frame) {
     if (!config.cardStreaming.get() || !state.driving) return
+    // 要 @ 回其他机器人时不能走卡片：卡片里的 at 不会触发对方的事件推送。
+    if (state.replyMention !== undefined) return
     const chunk = frame?.chunk
     if (chunk?.type !== 'text-delta' || typeof chunk.text !== 'string' || chunk.text === '') return
     if (state.agent === undefined) return
@@ -207,8 +209,8 @@ export function createCardStream({
     const tooLong = Array.from(finalText).length > CARD_TEXT_LIMIT
     const fallback = commit !== undefined && (handle.cardId === undefined || handle.degraded || tooLong)
     if (fallback) {
-      if (handle.replyTo !== undefined) await sendTextSafe(handle.replyTo, commit.text, handle.chatId)
-      else await sendChatTextSafe(handle.chatId, commit.text)
+      if (handle.replyTo !== undefined) await sendTextSafe(handle.replyTo, commit.text, handle.chatId, state.replyMention)
+      else await sendChatTextSafe(handle.chatId, commit.text, state.replyMention)
     } else if (commit !== undefined && handle.cardMessageId !== undefined && finalText !== '') {
       // 历史里记卡片消息自己的 message_id 和终稿，后续轮次才能引用它。
       recordMessage(handle.chatId, { id: handle.cardMessageId, at: Date.now(), from: 'bot', text: finalText })
